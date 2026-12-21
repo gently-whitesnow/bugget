@@ -120,7 +120,7 @@ const BugHeader = ({
             : onStatusChange && (
                 <>
                   {bug.status === BugStatuses.FIXED && (
-                    <span className="badge badge-warning badge-soft p-3">
+                    <span className="badge badge-warning">
                       ожидает проверки
                     </span>
                   )}
@@ -143,11 +143,7 @@ const BugHeader = ({
             })}
             <span>{authorFragment}</span>
           </div>
-          {isAgentBug ? (
-            <span className="text-[10px] uppercase tracking-wide text-base-content/50">
-              агент
-            </span>
-          ) : null}
+          {isAgentBug ? <span className="badge">агент</span> : null}
           <a
             href={getBugAnchorHref(bug.id)}
             onClick={handleCopyBugLink}

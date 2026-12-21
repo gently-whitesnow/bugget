@@ -43,7 +43,7 @@ class CheckboxWidget extends WidgetType {
     box.type = "checkbox";
     box.checked = this.checked;
     box.disabled = true;
-    box.className = "checkbox checkbox-xs align-text-bottom";
+    box.className = "checkbox checkbox-xs checkbox-readonly align-text-bottom";
     return box;
   }
 }

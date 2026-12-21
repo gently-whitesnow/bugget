@@ -204,17 +204,16 @@ const MultipleDropdown = <T,>(props: Props<T>) => {
                 {renderToken(option, handleTokenRemove(option))}
               </div>
             ) : (
-              <span
-                key={String(option.value)}
-                className="badge h-7 gap-1.5 border border-base-300 px-2.5"
-              >
-                <span>{option.label}</span>
+              <span key={String(option.value)} className="badge badge-lg">
+                <span className="min-w-0 truncate" title={option.label}>
+                  {option.label}
+                </span>
                 <button
                   type="button"
                   onMouseDown={handleTokenRemove(option)}
                   onClick={handleTokenRemove(option)}
                   aria-label={`Убрать ${option.label}`}
-                  className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full hover:bg-base-200"
+                  className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-sm text-base-content/60 transition-colors hover:bg-base-content/10 hover:text-base-content"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

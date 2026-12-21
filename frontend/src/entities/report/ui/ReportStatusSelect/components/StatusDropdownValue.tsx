@@ -17,9 +17,7 @@ const StatusDropdownValue = ({ selectedOptions, multiple = false }: Props) => {
     <div className="flex min-w-0 items-center gap-2">
       <StatusIndicator statusMeta={firstStatusMeta} />
       {multiple && selectedOptions.length > 1 && (
-        <span className="text-xs text-base-content/60">
-          +{selectedOptions.length - 1}
-        </span>
+        <span className="badge badge-count">+{selectedOptions.length - 1}</span>
       )}
     </div>
   );

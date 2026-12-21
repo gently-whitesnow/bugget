@@ -179,11 +179,7 @@ const Comment = memo((props: Props) => {
             <span className="text-xs font-medium text-base-content">
               {userDisplayName}
             </span>
-            {isAgentComment ? (
-              <span className="text-[10px] uppercase tracking-wide text-base-content/50">
-                агент
-              </span>
-            ) : null}
+            {isAgentComment ? <span className="badge">агент</span> : null}
             <span className="text-xs text-base-content/60">
               {getCommentTimeDisplay(createdAt)}
             </span>

@@ -25,7 +25,7 @@ export const MattermostSection = ({
       <p className="text-sm font-medium text-base-content mb-2">Mattermost</p>
       {mattermostUserId ? (
         <div className="flex items-center gap-3">
-          <span className="badge badge-success gap-1">Подключён</span>
+          <span className="badge badge-success">Подключён</span>
           <button
             className="btn btn-outline btn-error btn-sm"
             onClick={onMattermostDisconnect}

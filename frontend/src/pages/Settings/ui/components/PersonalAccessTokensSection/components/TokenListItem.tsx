@@ -27,9 +27,7 @@ export const TokenListItem = ({
             {token.tokenPrefix}
           </code>
           {isExpired && <span className="badge badge-warning">Истёк</span>}
-          {isOutOfCurrentTeam && (
-            <span className="badge badge-ghost">Другая команда</span>
-          )}
+          {isOutOfCurrentTeam && <span className="badge">Другая команда</span>}
         </div>
         <div className="text-xs text-base-content/60">
           Выпущен {formatTokenDate(token.createdAt)}

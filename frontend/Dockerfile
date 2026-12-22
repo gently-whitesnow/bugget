@@ -1,4 +1,4 @@
-FROM node:22-alpine AS builder
+FROM node:24-alpine AS builder
 
 # Стабилизируем установку npm-зависимостей на сетях с проблемным IPv6/потерями.
 ENV NODE_OPTIONS=--dns-result-order=ipv4first \

@@ -44,7 +44,7 @@ const components: Components = {
         type="checkbox"
         checked={checked}
         disabled
-        className="checkbox checkbox-xs"
+        className="checkbox checkbox-xs checkbox-readonly"
       />
     ) : null,
   table: ({ children }) => (

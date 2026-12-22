@@ -49,7 +49,7 @@ const BugStatusStats = () => {
         onClick={() => setBugStatusFilter(status)}
       >
         <Icon className={`w-4 h-4 ${statusMeta.iconColor}`} />
-        <span className="text-sm">{count}</span>
+        <span className="text-sm tabular-nums">{count}</span>
       </button>
     );
   };

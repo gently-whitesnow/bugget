@@ -446,6 +446,316 @@
   }
 }
 
+/* ── Бейджи ────────────────────────────────────────────────────────────────
+   Слой utilities — по той же причине, что у кнопок и тултипа. Контракт вида —
+   DESIGN.md, Components → Бейджи.
+
+   Заливки нет, форму держит граница. Цвет семантики несёт точка или
+   иконка, а подпись остаётся в полный base-content: так читаются и жёлтый, и
+   голубой, которые текстом на светлом фоне не проходят AA.
+   ────────────────────────────────────────────────────────────────────────── */
+@layer utilities {
+  .badge {
+    --size: 1.25rem;
+    --badge-ink: color-mix(
+      in oklab,
+      var(--color-base-content) 60%,
+      transparent
+    );
+    background-color: transparent;
+    background-image: none;
+    border: 1px solid
+      color-mix(in oklab, var(--color-base-content) 12%, transparent);
+    border-radius: 0.375rem;
+    color: var(--color-base-content);
+    font-size: 0.75rem;
+    font-weight: 500;
+    gap: 0.375rem;
+    line-height: 1;
+    max-width: 100%;
+    padding-inline: 0.375rem;
+    white-space: nowrap;
+  }
+
+  .badge-sm,
+  .badge-md {
+    --size: 1.25rem;
+    font-size: 0.75rem;
+    padding-inline: 0.375rem;
+  }
+
+  /* Снимаемое значение фильтра: крестику внутри нужно место под 20px цель. */
+  .badge-lg {
+    --size: 1.5rem;
+    font-size: 0.75rem;
+    padding-inline: 0.5rem 0.125rem;
+  }
+
+  .badge-count {
+    border-radius: 9999px;
+    font-variant-numeric: tabular-nums;
+    justify-content: center;
+    min-width: var(--size);
+  }
+
+  /* Тон бейджа. В светлой теме чистые info, warning и secondary дают к фону
+     меньше 3:1, поэтому чернила подтемнены своей же парой: warning — своим
+     content (base-content увёл бы жёлтый в оливку), остальные — base-content. */
+  .badge-primary {
+    --badge-ink: var(--color-primary);
+  }
+  .badge-secondary {
+    --badge-ink: color-mix(
+      in oklab,
+      var(--color-secondary) 80%,
+      var(--color-base-content)
+    );
+  }
+  .badge-info {
+    --badge-ink: color-mix(
+      in oklab,
+      var(--color-info) 75%,
+      var(--color-base-content)
+    );
+  }
+  .badge-success {
+    --badge-ink: color-mix(
+      in oklab,
+      var(--color-success) 90%,
+      var(--color-base-content)
+    );
+  }
+  .badge-warning {
+    --badge-ink: color-mix(
+      in oklab,
+      var(--color-warning) 55%,
+      var(--color-warning-content)
+    );
+  }
+  .badge-error {
+    --badge-ink: var(--color-error);
+  }
+
+  /* В тёмной теме чистые тоны дают к фону не меньше 4.3:1. */
+  @media (prefers-color-scheme: dark) {
+    .badge-secondary {
+      --badge-ink: var(--color-secondary);
+    }
+    .badge-info {
+      --badge-ink: var(--color-info);
+    }
+    .badge-success {
+      --badge-ink: var(--color-success);
+    }
+    .badge-warning {
+      --badge-ink: var(--color-warning);
+    }
+  }
+
+  .badge:is(
+      .badge-primary,
+      .badge-secondary,
+      .badge-info,
+      .badge-success,
+      .badge-warning,
+      .badge-error
+    ):not(:has(> svg))::before {
+    background-color: var(--badge-ink);
+    border-radius: 9999px;
+    content: "";
+    flex-shrink: 0;
+    height: 0.375rem;
+    width: 0.375rem;
+  }
+
+  .badge > svg {
+    color: var(--badge-ink);
+    flex-shrink: 0;
+    height: 0.875rem;
+    width: 0.875rem;
+  }
+}
+
+/* ── Чекбоксы ──────────────────────────────────────────────────────────────
+   Слой utilities по той же причине, что у кнопок. Контракт вида — DESIGN.md,
+   Components → Чекбоксы.
+   ────────────────────────────────────────────────────────────────────────── */
+@layer utilities {
+  .checkbox {
+    /* Ниже 50% в светлой теме граница не дотягивает до 3:1 к фону (WCAG 1.4.11).
+       Лёгкость даёт толщина 1px, а не прозрачность. */
+    --cb-border: color-mix(
+      in oklab,
+      var(--color-base-content) 50%,
+      transparent
+    );
+    --cb-border-hover: color-mix(
+      in oklab,
+      var(--color-base-content) 65%,
+      transparent
+    );
+    --cb-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.25 6.75 11 12 5.25'/%3E%3C/svg%3E");
+    --depth: 0;
+    --size: 1rem;
+    border: 1px solid var(--cb-border);
+    border-radius: 0.25rem;
+    background-color: transparent;
+    box-shadow: none;
+    padding: 0;
+    transition-property: background-color, border-color, scale;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Светлый base-content на тёмном фоне контрастнее: 3:1 набирается уже на 40%. */
+  @media (prefers-color-scheme: dark) {
+    .checkbox {
+      --cb-border: color-mix(
+        in oklab,
+        var(--color-base-content) 40%,
+        transparent
+      );
+      --cb-border-hover: color-mix(
+        in oklab,
+        var(--color-base-content) 55%,
+        transparent
+      );
+    }
+  }
+
+  /* Без цветового модификатора чекбокс брендовый. Модификаторы daisyUI сами задают
+     заливку и цвет галочки, их не трогаем. */
+  .checkbox:not(
+    .checkbox-secondary,
+    .checkbox-accent,
+    .checkbox-neutral,
+    .checkbox-info,
+    .checkbox-success,
+    .checkbox-warning,
+    .checkbox-error
+  ) {
+    --input-color: var(--color-primary);
+    color: var(--color-primary-content);
+  }
+
+  /* Шкала переобъявляется целиком: базовое правило выше перекрыло бы --size
+     модификаторов. */
+  .checkbox-xs {
+    --size: 0.875rem;
+  }
+
+  .checkbox-sm {
+    --size: 1rem;
+  }
+
+  .checkbox-md {
+    --size: 1.125rem;
+  }
+
+  .checkbox-lg {
+    --size: 1.25rem;
+  }
+
+  .checkbox::before {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    background-color: currentColor;
+    box-shadow: none;
+    clip-path: none;
+    rotate: none;
+    translate: none;
+    -webkit-mask: var(--cb-mark) center / 100% no-repeat;
+    mask: var(--cb-mark) center / 100% no-repeat;
+    opacity: 0;
+    scale: 0.5;
+    /* Снятие отметки вдвое быстрее появления: уходящее не задерживает взгляд. */
+    transition:
+      opacity 100ms cubic-bezier(0.4, 0, 1, 1),
+      scale 100ms cubic-bezier(0.4, 0, 1, 1);
+  }
+
+  .checkbox:is(:checked, [aria-checked="true"], :indeterminate) {
+    background-color: var(--input-color);
+    border-color: var(--input-color);
+    box-shadow: none;
+  }
+
+  .checkbox:is(:checked, [aria-checked="true"], :indeterminate)::before {
+    clip-path: none;
+    rotate: none;
+    translate: none;
+    opacity: 1;
+    scale: 1;
+    transition:
+      opacity 200ms cubic-bezier(0, 0, 0.2, 1),
+      scale 200ms cubic-bezier(0, 0, 0.2, 1);
+  }
+
+  .checkbox:indeterminate {
+    --cb-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4.5 8h7'/%3E%3C/svg%3E");
+  }
+
+  @media (hover: hover) {
+    .checkbox:hover:not(
+        :disabled,
+        :checked,
+        [aria-checked="true"],
+        :indeterminate
+      ) {
+      border-color: var(--cb-border-hover);
+    }
+
+    /* Отмеченный под курсором темнеет так же, как кнопка: примесь base-content. */
+    .checkbox:hover:is(:checked, [aria-checked="true"], :indeterminate):not(
+        :disabled
+      ) {
+      background-color: color-mix(
+        in oklab,
+        var(--input-color) 90%,
+        var(--color-base-content)
+      );
+      border-color: color-mix(
+        in oklab,
+        var(--input-color) 90%,
+        var(--color-base-content)
+      );
+    }
+  }
+
+  .checkbox:active:not(:disabled) {
+    scale: 0.92;
+  }
+
+  /* Кольцо как у кнопок, а не ring-primary/25 селектов: на квадрате 14px кольцо
+     в 25% почти не видно. */
+  .checkbox:focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--input-color) 45%, transparent);
+    outline-offset: 2px;
+  }
+
+  .checkbox:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* Отметка в отрисованном тексте только показывает состояние: её нельзя нажать,
+     но и гасить её как недоступную нельзя — иначе выполненный пункт не прочитать. */
+  .checkbox-readonly:disabled {
+    cursor: default;
+    opacity: 1;
+  }
+
+  /* Маска режет и галочку «✔︎», которую daisyUI подставляет в этих режимах. */
+  @media (forced-colors: active), print {
+    .checkbox::before {
+      -webkit-mask: none;
+      mask: none;
+    }
+  }
+}
+
 /* daisyUI рисует у полей кольцо `outline: 2px` по :focus и объявляет его позже нашего
    блока в @layer components, поэтому перекрываем вне слоя: неслоёное правило сильнее
    любого слоя. Каретки хватает, чтобы понять, где фокус, а обводка на всю коробку

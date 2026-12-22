@@ -38,28 +38,27 @@ type StatusFilterOption = {
 const statusOptions: StatusFilterOption[] = [
   {
     value: ReportStatuses.BACKLOG,
-    badgeClassName:
-      "border-base-content/15 bg-base-content/10 text-base-content",
+    badgeClassName: "",
     activeClassName: "bg-base-content/10",
   },
   {
     value: ReportStatuses.FIX,
-    badgeClassName: "border-warning/25 bg-warning/15 text-base-content",
+    badgeClassName: "badge-warning",
     activeClassName: "bg-warning/15",
   },
   {
     value: ReportStatuses.TEST,
-    badgeClassName: "border-info/25 bg-info/15 text-base-content",
+    badgeClassName: "badge-info",
     activeClassName: "bg-info/15",
   },
   {
     value: ReportStatuses.RESOLVED,
-    badgeClassName: "border-success/25 bg-success/15 text-base-content",
+    badgeClassName: "badge-success",
     activeClassName: "bg-success/15",
   },
   {
     value: ReportStatuses.REJECTED,
-    badgeClassName: "border-secondary/25 bg-secondary/15 text-base-content",
+    badgeClassName: "badge-secondary",
     activeClassName: "bg-secondary/15",
   },
 ];

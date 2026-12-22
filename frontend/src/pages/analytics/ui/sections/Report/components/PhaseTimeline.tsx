@@ -100,10 +100,9 @@ const PhaseTimeline = ({ entries }: Props) => {
               }`}
             >
               <span
-                className={`inline-flex min-w-[42px] justify-center rounded-sm px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide ${phaseColor(
-                  e.phase,
-                  active
-                )}`}
+                className={`badge min-w-13 justify-start ${
+                  e.phase === "Test" ? "badge-info" : "badge-warning"
+                }`}
               >
                 {phaseLabel(e.phase)}
               </span>

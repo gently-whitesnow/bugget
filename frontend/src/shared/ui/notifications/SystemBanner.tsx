@@ -26,23 +26,23 @@ type StatusAppearance = {
 };
 
 const appearanceByKey: Record<ConnectionStatusKey, StatusAppearance> = {
-  offline: { Icon: WifiOff, toneClassName: "bg-warning text-warning-content" },
+  offline: { Icon: WifiOff, toneClassName: "text-warning-ink" },
   websocket: {
     Icon: LoaderCircle,
-    toneClassName: "bg-warning text-warning-content",
+    toneClassName: "text-warning-ink",
     iconClassName: "animate-spin",
   },
   "websocket-stuck": {
     Icon: TriangleAlert,
-    toneClassName: "bg-error text-error-content",
+    toneClassName: "text-error",
   },
   degraded: {
     Icon: TriangleAlert,
-    toneClassName: "bg-warning text-warning-content",
+    toneClassName: "text-warning-ink",
   },
   restored: {
     Icon: CircleCheck,
-    toneClassName: "bg-success text-success-content",
+    toneClassName: "text-success-ink",
   },
 };
 
@@ -81,7 +81,7 @@ export const SystemBanner = () => {
     >
       <div
         ref={chipRef}
-        className="system-status pointer-events-auto flex max-w-full overflow-hidden rounded-[14px] border border-base-content/15 bg-base-100 py-1.5 pl-2 pr-3 text-sm text-base-content shadow-xl"
+        className="system-status pointer-events-auto flex max-w-full overflow-hidden rounded-[14px] border border-base-content/15 bg-base-100 py-1.5 pl-2.5 pr-3 text-sm text-base-content shadow-xl"
         data-visible={isVisible}
         aria-hidden={!isVisible}
         inert={!isVisible}
@@ -92,11 +92,10 @@ export const SystemBanner = () => {
         >
           {appearance && (
             <span
-              className={`flex size-5 shrink-0 items-center justify-center rounded-full transition-colors duration-200 ${appearance.toneClassName}`}
+              className={`flex h-5 shrink-0 items-center transition-colors duration-200 ${appearance.toneClassName}`}
             >
               <appearance.Icon
-                className={`size-3 ${appearance.iconClassName ?? ""}`}
-                strokeWidth={2.5}
+                className={`size-4 ${appearance.iconClassName ?? ""}`}
                 aria-hidden
               />
             </span>
@@ -109,7 +108,7 @@ export const SystemBanner = () => {
             {status?.shouldShowReloadButton && (
               <button
                 type="button"
-                className="btn btn-xs"
+                className="btn sm:btn-xs"
                 onClick={() => window.location.reload()}
               >
                 Обновить страницу

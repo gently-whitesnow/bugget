@@ -10,8 +10,8 @@ export const NotificationProvider = ({
 }: NotificationProviderProps) => {
   return (
     <div className="flex h-dvh flex-col">
-      <SystemBanner />
       <div className="min-h-0 flex-1 overflow-auto">{children}</div>
+      <SystemBanner />
       <NotificationToaster />
     </div>
   );

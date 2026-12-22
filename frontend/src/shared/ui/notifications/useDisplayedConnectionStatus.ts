@@ -26,6 +26,8 @@ type DisplayedConnectionStatus = {
   /** Последний показанный статус: остаётся в чипе, пока тот уезжает. */
   status: ConnectionStatus | null;
   isVisible: boolean;
+  /** Скрывает чип до появления другого статуса. */
+  dismiss: () => void;
 };
 
 export const useDisplayedConnectionStatus = (
@@ -37,6 +39,9 @@ export const useDisplayedConnectionStatus = (
     useState<WebsocketPhase>("hidden");
   const [isRestored, setIsRestored] = useState(false);
   const [lastShown, setLastShown] = useState<ConnectionStatus | null>(null);
+  const [dismissedKey, setDismissedKey] = useState<ConnectionStatusKey | null>(
+    null
+  );
 
   if (key !== prevKey) {
     const wasShowing =
@@ -94,5 +99,14 @@ export const useDisplayedConnectionStatus = (
     setLastShown(active);
   }
 
-  return { status: active ?? lastShown, isVisible: active !== null };
+  const activeKey = active?.key ?? null;
+  if (dismissedKey !== null && dismissedKey !== activeKey) {
+    setDismissedKey(null);
+  }
+
+  return {
+    status: active ?? lastShown,
+    isVisible: activeKey !== null && dismissedKey !== activeKey,
+    dismiss: () => setDismissedKey(activeKey),
+  };
 };

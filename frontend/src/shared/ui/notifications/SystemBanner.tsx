@@ -12,12 +12,11 @@ import {
   $reconnectStuck,
   $socketConnectionStatus,
 } from "@/shared/model/socket";
-import { useNotifications } from "@/shared/model";
+import { useNotifications } from "@/shared/model/notifications";
 import { headerHeight } from "@/shared/config";
 import { CloseButton } from "./components/CloseButton";
 import { ConnectionStatusKey, getConnectionStatus } from "./connectionStatus";
 import { useDisplayedConnectionStatus } from "./useDisplayedConnectionStatus";
-import { useStatusDismissal } from "./useStatusDismissal";
 import { useStatusMorph } from "./useStatusMorph";
 import "./SystemBanner.css";
 
@@ -55,7 +54,7 @@ export const SystemBanner = () => {
     $reconnectStuck,
   ]);
   const { degradedModeMessage } = useNotifications();
-  const { status, isVisible: isShown } = useDisplayedConnectionStatus(
+  const { status, isVisible, dismiss } = useDisplayedConnectionStatus(
     getConnectionStatus({
       isOnline,
       socketConnectionStatus,
@@ -63,10 +62,6 @@ export const SystemBanner = () => {
       degradedModeMessage,
     })
   );
-  const { isDismissed, dismiss } = useStatusDismissal(
-    isShown && status ? status.key : null
-  );
-  const isVisible = isShown && !isDismissed;
   const appearance = status ? appearanceByKey[status.key] : null;
   const chipRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);

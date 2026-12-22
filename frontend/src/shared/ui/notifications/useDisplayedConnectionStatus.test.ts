@@ -30,7 +30,7 @@ describe("useDisplayedConnectionStatus", () => {
 
     rerender({ current: offline });
 
-    expect(result.current).toEqual({ status: offline, isVisible: true });
+    expect(result.current).toMatchObject({ status: offline, isVisible: true });
   });
 
   it("не показывает короткий обрыв сокета", () => {
@@ -52,7 +52,10 @@ describe("useDisplayedConnectionStatus", () => {
     rerender({ current: websocket });
     act(() => vi.advanceTimersByTime(websocketRevealDelayMs));
 
-    expect(result.current).toEqual({ status: websocket, isVisible: true });
+    expect(result.current).toMatchObject({
+      status: websocket,
+      isVisible: true,
+    });
   });
 
   it("после показанной проблемы сообщает о восстановлении и скрывается", () => {
@@ -71,10 +74,13 @@ describe("useDisplayedConnectionStatus", () => {
     const { result, rerender } = render(offline);
 
     rerender({ current: websocket });
-    expect(result.current).toEqual({ status: offline, isVisible: true });
+    expect(result.current).toMatchObject({ status: offline, isVisible: true });
 
     act(() => vi.advanceTimersByTime(offlineHoldMs));
-    expect(result.current).toEqual({ status: websocket, isVisible: true });
+    expect(result.current).toMatchObject({
+      status: websocket,
+      isVisible: true,
+    });
   });
 
   it("быстрое восстановление после офлайна не мелькает переподключением", () => {
@@ -82,7 +88,7 @@ describe("useDisplayedConnectionStatus", () => {
 
     rerender({ current: websocket });
     act(() => vi.advanceTimersByTime(offlineHoldMs - 1));
-    expect(result.current).toEqual({ status: offline, isVisible: true });
+    expect(result.current).toMatchObject({ status: offline, isVisible: true });
     rerender({ current: null });
 
     expect(result.current.status?.key).toBe("restored");
@@ -94,10 +100,13 @@ describe("useDisplayedConnectionStatus", () => {
 
     rerender({ current: websocket });
     act(() => vi.advanceTimersByTime(websocketRevealDelayMs - 1));
-    expect(result.current).toEqual({ status: degraded, isVisible: true });
+    expect(result.current).toMatchObject({ status: degraded, isVisible: true });
 
     act(() => vi.advanceTimersByTime(1));
-    expect(result.current).toEqual({ status: websocket, isVisible: true });
+    expect(result.current).toMatchObject({
+      status: websocket,
+      isVisible: true,
+    });
   });
 
   it("короткий обрыв сразу после восстановления не мелькает", () => {
@@ -119,6 +128,33 @@ describe("useDisplayedConnectionStatus", () => {
 
     rerender({ current: null });
 
-    expect(result.current).toEqual({ status: degraded, isVisible: false });
+    expect(result.current).toMatchObject({
+      status: degraded,
+      isVisible: false,
+    });
+  });
+
+  it("после скрытия молчит, пока не сменится статус", () => {
+    const { result, rerender } = render(offline);
+
+    act(() => result.current.dismiss());
+    rerender({ current: offline });
+    expect(result.current.isVisible).toBe(false);
+
+    rerender({ current: null });
+    expect(result.current).toMatchObject({
+      status: { key: "restored" },
+      isVisible: true,
+    });
+  });
+
+  it("показывает скрытый статус, если он возник заново", () => {
+    const { result, rerender } = render(degraded);
+
+    act(() => result.current.dismiss());
+    rerender({ current: null });
+    rerender({ current: degraded });
+
+    expect(result.current).toMatchObject({ status: degraded, isVisible: true });
   });
 });

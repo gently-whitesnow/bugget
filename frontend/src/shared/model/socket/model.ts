@@ -94,7 +94,13 @@ export const $socketConnectionStatus = socket
   .on(connectionStarted, () => SocketConnectionStatus.CONNECTED)
   .on(connectionReconnected, () => SocketConnectionStatus.CONNECTED)
   .on(connectionReconnecting, () => SocketConnectionStatus.DISCONNECTED)
-  .on(connectionClosed, () => SocketConnectionStatus.DISCONNECTED);
+  .on(connectionClosed, () => SocketConnectionStatus.DISCONNECTED)
+  // Без сети сокет мёртв, хотя SignalR узнаёт об этом позже — по таймауту.
+  .on(browserWentOffline, (status) =>
+    status === SocketConnectionStatus.CONNECTED
+      ? SocketConnectionStatus.DISCONNECTED
+      : status
+  );
 export const $isConnected = $socketConnectionStatus.map(
   (status) => status === SocketConnectionStatus.CONNECTED
 );

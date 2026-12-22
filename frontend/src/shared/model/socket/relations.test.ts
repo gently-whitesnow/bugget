@@ -102,6 +102,34 @@ describe("$reconnectStuck", () => {
   });
 });
 
+describe("$socketConnectionStatus", () => {
+  it("stays disconnected after the network returns until the socket is up", async () => {
+    const { scope } = setup();
+
+    await allSettled(connectionStarted, { scope, params: fakeConnection() });
+    await allSettled(browserWentOffline, { scope, params: undefined });
+    await allSettled(browserWentOnline, { scope, params: undefined });
+    expect(scope.getState($socketConnectionStatus)).toBe(
+      SocketConnectionStatus.DISCONNECTED
+    );
+
+    await allSettled(connectionStarted, { scope, params: fakeConnection() });
+    expect(scope.getState($socketConnectionStatus)).toBe(
+      SocketConnectionStatus.CONNECTED
+    );
+  });
+
+  it("stays idle offline when there was no connection", async () => {
+    const { scope } = setup();
+
+    await allSettled(browserWentOffline, { scope, params: undefined });
+
+    expect(scope.getState($socketConnectionStatus)).toBe(
+      SocketConnectionStatus.IDLE
+    );
+  });
+});
+
 describe("socket revival", () => {
   it("restarts the connection after it closes for good", async () => {
     const { scope, initCalls } = setup();

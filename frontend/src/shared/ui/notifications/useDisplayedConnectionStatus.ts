@@ -11,15 +11,15 @@ export const restoredVisibleMs = 2000;
 /** После возврата сети сокет обычно поднимается сразу: «Переподключаемся» мелькнуло бы. */
 export const offlineHoldMs = 600;
 
-/** hidden — чипа нет, held — на экране ещё «Нет интернета», revealed — виден сам обрыв. */
+/** hidden — чипа нет, held — на экране ещё прежний статус, revealed — виден сам обрыв. */
 type WebsocketPhase = "hidden" | "held" | "revealed";
 
 const getWebsocketPhase = (
   prevKey: ConnectionStatusKey | null,
   wasShowing: boolean
 ): WebsocketPhase => {
-  if (prevKey === "offline") return "held";
-  return wasShowing ? "revealed" : "hidden";
+  if (!wasShowing) return "hidden";
+  return prevKey === "websocket-stuck" ? "revealed" : "held";
 };
 
 type DisplayedConnectionStatus = {
@@ -53,6 +53,9 @@ export const useDisplayedConnectionStatus = (
     );
   }
 
+  const isHoldingOffline =
+    websocketPhase === "held" && lastShown?.key === "offline";
+
   useEffect(() => {
     if (key !== "websocket" || websocketPhase === "revealed") {
       return;
@@ -60,10 +63,10 @@ export const useDisplayedConnectionStatus = (
 
     const timeoutId = window.setTimeout(
       () => setWebsocketPhase("revealed"),
-      websocketPhase === "held" ? offlineHoldMs : websocketRevealDelayMs
+      isHoldingOffline ? offlineHoldMs : websocketRevealDelayMs
     );
     return () => window.clearTimeout(timeoutId);
-  }, [key, websocketPhase]);
+  }, [key, websocketPhase, isHoldingOffline]);
 
   useEffect(() => {
     if (!isRestored) {

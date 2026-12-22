@@ -5,6 +5,7 @@ import {
   browserWentOffline,
   browserWentOnline,
   longSleepDetected,
+  networkStatusChecked,
 } from "./model";
 
 const longSleepThresholdMs = 5 * 60_000;
@@ -20,6 +21,7 @@ export const startSocketLifecycle = (): (() => void) => {
   const notifyLongSleep = scopeBind(longSleepDetected, { safe: true });
   const notifyOnline = scopeBind(browserWentOnline, { safe: true });
   const notifyOffline = scopeBind(browserWentOffline, { safe: true });
+  const notifyNetworkStatus = scopeBind(networkStatusChecked, { safe: true });
   let lastLifecycleActivityAt = Date.now();
 
   const notifyWake = () => {
@@ -71,6 +73,8 @@ export const startSocketLifecycle = (): (() => void) => {
   window.addEventListener("pageshow", handlePageShow);
   window.addEventListener("online", handleOnline);
   window.addEventListener("offline", handleOffline);
+  // Сеть могла смениться между загрузкой модуля и подпиской — событие тогда потеряно.
+  notifyNetworkStatus(navigator.onLine);
 
   return () => {
     clearInterval(watchdogId);

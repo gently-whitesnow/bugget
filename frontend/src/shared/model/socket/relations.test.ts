@@ -4,6 +4,7 @@ import { HubConnectionState } from "@microsoft/signalr";
 
 import "./relations";
 import {
+  $isOnline,
   browserWentOffline,
   browserWentOnline,
   connectionClosed,
@@ -13,6 +14,7 @@ import {
   connectionStarted,
   initSocketFx,
   longSleepDetected,
+  networkStatusChecked,
   restartSocketFx,
   appWokeUp,
   waitForReconnectStuckFx,
@@ -102,6 +104,57 @@ describe("$reconnectStuck", () => {
   });
 });
 
+const setupPendingTimeouts = () => {
+  const pendingTimeouts: (() => void)[] = [];
+  const scope = fork({
+    handlers: [
+      [initSocketFx, () => undefined],
+      [restartSocketFx, () => undefined],
+      [waitBeforeRevivalFx, () => undefined],
+      [
+        waitForReconnectStuckFx,
+        (recoveryId: number) =>
+          new Promise<number>((resolve) =>
+            pendingTimeouts.push(() => resolve(recoveryId))
+          ),
+      ],
+    ],
+  });
+  const settleTimeout = async (index: number) => {
+    pendingTimeouts[index]();
+    await new Promise((resolve) => setTimeout(resolve));
+  };
+
+  return { scope, settleTimeout };
+};
+
+describe("$reconnectStuck after the network returns", () => {
+  it("counts the recovery time from scratch", async () => {
+    const { scope, settleTimeout } = setupPendingTimeouts();
+    void allSettled(connectionReconnecting, { scope, params: undefined });
+    await settleTimeout(0);
+    expect(scope.getState($reconnectStuck)).toBe(true);
+
+    void allSettled(browserWentOffline, { scope, params: undefined });
+    void allSettled(browserWentOnline, { scope, params: undefined });
+    expect(scope.getState($reconnectStuck)).toBe(false);
+
+    await settleTimeout(1);
+    expect(scope.getState($reconnectStuck)).toBe(true);
+  });
+
+  it("ignores a timeout started before the network returned", async () => {
+    const { scope, settleTimeout } = setupPendingTimeouts();
+
+    void allSettled(connectionReconnecting, { scope, params: undefined });
+    void allSettled(browserWentOffline, { scope, params: undefined });
+    void allSettled(browserWentOnline, { scope, params: undefined });
+    await settleTimeout(0);
+
+    expect(scope.getState($reconnectStuck)).toBe(false);
+  });
+});
+
 describe("$socketConnectionStatus", () => {
   it("stays disconnected after the network returns until the socket is up", async () => {
     const { scope } = setup();
@@ -116,6 +169,18 @@ describe("$socketConnectionStatus", () => {
     await allSettled(connectionStarted, { scope, params: fakeConnection() });
     expect(scope.getState($socketConnectionStatus)).toBe(
       SocketConnectionStatus.CONNECTED
+    );
+  });
+
+  it("drops a connection made while offline once the network returns", async () => {
+    const { scope } = setup();
+
+    await allSettled(browserWentOffline, { scope, params: undefined });
+    await allSettled(connectionStarted, { scope, params: fakeConnection() });
+    await allSettled(browserWentOnline, { scope, params: undefined });
+
+    expect(scope.getState($socketConnectionStatus)).toBe(
+      SocketConnectionStatus.DISCONNECTED
     );
   });
 
@@ -250,5 +315,27 @@ describe("socket revival", () => {
     await close(scope);
 
     expect(revivalDelays[2]).toBe(0);
+  });
+});
+
+describe("$isOnline", () => {
+  it.each([
+    [false, true],
+    [true, false],
+  ])("catches up when %s became %s before subscribing", async (was, is) => {
+    const { scope } = setup();
+    await allSettled(was ? browserWentOnline : browserWentOffline, { scope });
+
+    await allSettled(networkStatusChecked, { scope, params: is });
+
+    expect(scope.getState($isOnline)).toBe(is);
+  });
+
+  it("does not recreate the socket when the status is the same", async () => {
+    const { scope, restartCalls } = setup();
+
+    await allSettled(networkStatusChecked, { scope, params: true });
+
+    expect(restartCalls).toHaveLength(0);
   });
 });

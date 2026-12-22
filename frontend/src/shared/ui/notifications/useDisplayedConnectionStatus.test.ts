@@ -89,6 +89,31 @@ describe("useDisplayedConnectionStatus", () => {
     expect(result.current.isVisible).toBe(true);
   });
 
+  it("короткий обрыв не перебивает деградированный режим, долгий — виден", () => {
+    const { result, rerender } = render(degraded);
+
+    rerender({ current: websocket });
+    act(() => vi.advanceTimersByTime(websocketRevealDelayMs - 1));
+    expect(result.current).toEqual({ status: degraded, isVisible: true });
+
+    act(() => vi.advanceTimersByTime(1));
+    expect(result.current).toEqual({ status: websocket, isVisible: true });
+  });
+
+  it("короткий обрыв сразу после восстановления не мелькает", () => {
+    const { result, rerender } = render(offline);
+    rerender({ current: null });
+
+    rerender({ current: websocket });
+    act(() => vi.advanceTimersByTime(websocketRevealDelayMs - 1));
+    expect(result.current.status?.key).toBe("restored");
+    rerender({ current: null });
+    expect(result.current.status?.key).toBe("restored");
+
+    act(() => vi.advanceTimersByTime(restoredVisibleMs));
+    expect(result.current.isVisible).toBe(false);
+  });
+
   it("снятие деградированного режима не показывает восстановление", () => {
     const { result, rerender } = render(degraded);
 

@@ -8,14 +8,16 @@ import {
   WifiOff,
 } from "lucide-react";
 import {
+  $isOnline,
   $reconnectStuck,
   $socketConnectionStatus,
 } from "@/shared/model/socket";
 import { useNotifications } from "@/shared/model";
 import { headerHeight } from "@/shared/config";
+import { CloseButton } from "./components/CloseButton";
 import { ConnectionStatusKey, getConnectionStatus } from "./connectionStatus";
 import { useDisplayedConnectionStatus } from "./useDisplayedConnectionStatus";
-import { useNetworkStatus } from "./useNetworkStatus";
+import { useStatusDismissal } from "./useStatusDismissal";
 import { useStatusMorph } from "./useStatusMorph";
 import "./SystemBanner.css";
 
@@ -47,13 +49,13 @@ const appearanceByKey: Record<ConnectionStatusKey, StatusAppearance> = {
 };
 
 export const SystemBanner = () => {
-  const isOnline = useNetworkStatus();
-  const [socketConnectionStatus, reconnectStuck] = useUnit([
+  const [isOnline, socketConnectionStatus, reconnectStuck] = useUnit([
+    $isOnline,
     $socketConnectionStatus,
     $reconnectStuck,
   ]);
   const { degradedModeMessage } = useNotifications();
-  const { status, isVisible } = useDisplayedConnectionStatus(
+  const { status, isVisible: isShown } = useDisplayedConnectionStatus(
     getConnectionStatus({
       isOnline,
       socketConnectionStatus,
@@ -61,6 +63,10 @@ export const SystemBanner = () => {
       degradedModeMessage,
     })
   );
+  const { isDismissed, dismiss } = useStatusDismissal(
+    isShown && status ? status.key : null
+  );
+  const isVisible = isShown && !isDismissed;
   const appearance = status ? appearanceByKey[status.key] : null;
   const chipRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -75,7 +81,7 @@ export const SystemBanner = () => {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 z-[210] flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 z-[190] flex justify-center px-4"
       style={{ top: `calc(${headerHeight} + 0.5rem)` }}
       role="status"
     >
@@ -115,6 +121,9 @@ export const SystemBanner = () => {
               </button>
             )}
           </div>
+          {status && status.key !== "restored" && (
+            <CloseButton label="Скрыть сообщение" onClick={dismiss} />
+          )}
         </div>
       </div>
     </div>

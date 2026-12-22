@@ -8,6 +8,7 @@ import {
   $revivalAttempts,
   $wasDisconnected,
   appWokeUp,
+  browserWentOffline,
   browserWentOnline,
   connectionClosed,
   connectionReconnecting,
@@ -16,6 +17,7 @@ import {
   connectionStarted,
   initSocketFx,
   longSleepDetected,
+  networkStatusChecked,
   reconnectStuckDetected,
   restartSocketFx,
   waitForReconnectStuckFx,
@@ -50,6 +52,22 @@ sample({
   target: restartSocketFx,
 });
 
+sample({
+  clock: networkStatusChecked,
+  source: $isOnline,
+  filter: (wasOnline, isOnline) => !wasOnline && isOnline,
+  fn: () => undefined,
+  target: browserWentOnline,
+});
+
+sample({
+  clock: networkStatusChecked,
+  source: $isOnline,
+  filter: (wasOnline, isOnline) => wasOnline && !isOnline,
+  fn: () => undefined,
+  target: browserWentOffline,
+});
+
 // Возврат сети означает, что предыдущий WebSocket больше нельзя считать живым.
 sample({
   clock: browserWentOnline,
@@ -75,6 +93,15 @@ sample({
   clock: connectionClosed,
   source: $isRecoveryInProgress,
   filter: (isRecoveryInProgress) => !isRecoveryInProgress,
+  target: connectionRecoveryStarted,
+});
+
+// Время без сети не говорит о зависшем соединении: с её возвратом ждём заново.
+sample({
+  clock: browserWentOnline,
+  source: $isRecoveryInProgress,
+  filter: Boolean,
+  fn: () => undefined,
   target: connectionRecoveryStarted,
 });
 

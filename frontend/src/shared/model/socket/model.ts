@@ -49,6 +49,7 @@ export const appWokeUp = socket.createEvent();
 export const longSleepDetected = socket.createEvent();
 export const browserWentOnline = socket.createEvent();
 export const browserWentOffline = socket.createEvent();
+export const networkStatusChecked = socket.createEvent<boolean>();
 export const connectionRecoveryStarted = socket.createEvent();
 export const reconnectStuckDetected = socket.createEvent();
 
@@ -96,7 +97,8 @@ export const $socketConnectionStatus = socket
   .on(connectionReconnecting, () => SocketConnectionStatus.DISCONNECTED)
   .on(connectionClosed, () => SocketConnectionStatus.DISCONNECTED)
   // Без сети сокет мёртв, хотя SignalR узнаёт об этом позже — по таймауту.
-  .on(browserWentOffline, (status) =>
+  // С возвратом сети он пересоздаётся, даже если успел подключиться офлайн.
+  .on([browserWentOffline, browserWentOnline], (status) =>
     status === SocketConnectionStatus.CONNECTED
       ? SocketConnectionStatus.DISCONNECTED
       : status
@@ -154,6 +156,7 @@ export const $isRecoveryInProgress = socket
 export const $reconnectStuck = socket
   .createStore(false)
   .on(reconnectStuckDetected, () => true)
+  .reset(browserWentOnline)
   .reset(connectionStarted)
   .reset(connectionReconnected);
 

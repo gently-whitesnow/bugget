@@ -4,3 +4,12 @@ export { markdownCommands, resolveMarkdownKey } from "./keymap";
 export type { MarkdownKeyAction, SubmitMode } from "./keymap";
 export type { TextSnapshot } from "./types";
 export { useMarkdownHotkeys } from "./useMarkdownHotkeys";
+export {
+  applyTaskToggles,
+  createTaskToggle,
+  differOnlyInTasks,
+  findTaskOffset,
+  normalizeLineBreaks,
+  toSourceOffset,
+} from "./tasks";
+export type { TaskToggle } from "./tasks";

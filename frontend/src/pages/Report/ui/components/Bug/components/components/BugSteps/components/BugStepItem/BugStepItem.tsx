@@ -11,12 +11,15 @@ import {
   getBugStepElementId,
   useCopyEntityAnchorLink,
 } from "@/pages/Report/lib";
+import { useTaskToggles } from "@/pages/Report/lib/useTaskToggles";
 import { getHighlightClasses } from "@/pages/Report/ui/components/Bug/utils";
 
 import {
   createBugStepAttachmentFx,
   deleteBugStepAttachmentFx,
   renameBugStepAttachmentFx,
+  stepTaskQueue,
+  type StepTaskTarget,
 } from "@/pages/Report/model-bug-step";
 import { BugStep } from "@/entities/report";
 import { AttachmentTypes, bugStepMaxLength } from "@/shared/config";
@@ -59,6 +62,17 @@ const BugStepItem = ({
   const renameAttachment = useUnit(renameBugStepAttachmentFx);
   const currentUser = useUnit($authUserStore);
 
+  const taskTarget = useMemo(
+    (): StepTaskTarget | null =>
+      disabled || !reportId ? null : { reportId, bugId, stepId: step.id },
+    [disabled, reportId, bugId, step.id]
+  );
+  const { displayText, onToggleTask } = useTaskToggles(
+    stepTaskQueue,
+    step.text,
+    taskTarget
+  );
+
   const { handlePaste } = usePasteFile({
     onFileUpload: (file) => {
       if (reportId && isEditing) {
@@ -75,7 +89,7 @@ const BugStepItem = ({
 
   const handleSave = (text: string) => {
     const trimmed = text.trim();
-    if (trimmed && trimmed !== step.text) {
+    if (trimmed && trimmed !== displayText) {
       onUpdate(step.id, trimmed);
     }
     setIsEditing(false);
@@ -172,7 +186,7 @@ const BugStepItem = ({
         <div className="flex-1 min-w-0">
           {isEditing ? (
             <InlineTextEdit
-              initialValue={step.text}
+              initialValue={displayText}
               onSave={handleSave}
               onCancel={() => setIsEditing(false)}
               onPaste={handlePaste}
@@ -183,7 +197,8 @@ const BugStepItem = ({
           ) : (
             <div className="">
               <MarkdownText
-                text={step.text}
+                text={displayText}
+                onToggleTask={onToggleTask}
                 className="text-base-content text-sm leading-none"
               />
             </div>

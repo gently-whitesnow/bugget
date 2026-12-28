@@ -4,6 +4,7 @@ import {
   withoutAttachment,
   withRenamedAttachment,
 } from "./model-owner-attachments";
+import { createTaskQueue } from "./model-task-queue";
 
 import {
   createBugStep,
@@ -92,6 +93,16 @@ export const patchBugStepFx = createEffect<
   BugStep
 >(async ({ reportId, bugId, stepId, payload }) => {
   return await patchBugStep(reportId, bugId, stepId, payload);
+});
+
+sample({
+  clock: patchBugStepFx.fail,
+  fn: () => ({
+    title: "Не удалось обновить шаг",
+    message: notificationMessages.errorRetry,
+    options: { dedupeKey: "report-bug-step-update-failed" },
+  }),
+  target: notifyErrorRequested,
 });
 
 export const deleteBugStepFx = createEffect<
@@ -427,4 +438,19 @@ sample({
 sample({
   clock: updateBugStepsOrderEvent,
   target: updateBugStepsOrderFx,
+});
+
+export type StepTaskTarget = {
+  reportId: string;
+  bugId: number;
+  stepId: number;
+};
+
+export const stepTaskQueue = createTaskQueue({
+  $records: $bugStepsStore,
+  saveFx: patchBugStepFx,
+  getRecordId: ({ stepId }: { stepId: number }) => stepId,
+  readText: (state, { bugId, stepId }: StepTaskTarget) =>
+    state[bugId]?.find(({ id }) => id === stepId)?.text,
+  toSaveParams: (target, text) => ({ ...target, payload: { text } }),
 });

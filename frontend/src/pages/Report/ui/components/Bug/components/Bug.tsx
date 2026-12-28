@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useStoreMap, useUnit } from "effector-react";
 
 import {
@@ -12,7 +13,12 @@ import {
   uploadAttachmentFx,
   $attachmentsData,
 } from "../../../../model-attachment";
-import { updateBugDataEvent } from "@/pages/Report/model-bug";
+import {
+  resultTaskQueue,
+  type ResultTaskTarget,
+  updateBugDataEvent,
+} from "@/pages/Report/model-bug";
+import { useTaskToggles } from "@/pages/Report/lib/useTaskToggles";
 import { $reportIdStore } from "@/entities/report";
 import {
   $focusedBugClientId,
@@ -34,6 +40,22 @@ import BugSteps from "./components/BugSteps/BugSteps";
 
 import "./Bug.css";
 
+/** Текст результата с отметками; у ещё не созданного бага отмечать нечего. */
+const useResultTasks = (
+  bug: BugClientEntity,
+  reportId: string | null,
+  field: ResultFieldTypes,
+  text: string
+) => {
+  const { id: bugId, isLocalOnly } = bug;
+  const target = useMemo(
+    (): ResultTaskTarget | null =>
+      isLocalOnly || !reportId ? null : { reportId, bugId, field },
+    [isLocalOnly, reportId, bugId, field]
+  );
+  return useTaskToggles(resultTaskQueue, text, target);
+};
+
 type Props = {
   bug: BugClientEntity;
   totalBugsCount: number;
@@ -51,6 +73,18 @@ const Bug = ({ bug, totalBugsCount }: Props) => {
     deleteAttachmentEvent,
     renameAttachmentFx,
   });
+  const receive = useResultTasks(
+    bug,
+    reportId,
+    BugResultTypes.RECEIVE,
+    (bug.isLocalOnly ? newBug?.receive : bug.receive) || ""
+  );
+  const expect = useResultTasks(
+    bug,
+    reportId,
+    BugResultTypes.EXPECT,
+    (bug.isLocalOnly ? newBug?.expect : bug.expect) || ""
+  );
   const statusMeta = bugStatusMap[bug.status];
 
   const allAttachments = useStoreMap({
@@ -178,7 +212,8 @@ const Bug = ({ bug, totalBugsCount }: Props) => {
 
       <Result
         title="фактический результат"
-        value={bug.isLocalOnly ? newBug?.receive || "" : bug.receive || ""}
+        value={receive.displayText}
+        onToggleTask={receive.onToggleTask}
         onBlur={handleReceiveBlur}
         colorType="error"
         autoFocus={bug.clientId === focusedClientId}
@@ -195,7 +230,8 @@ const Bug = ({ bug, totalBugsCount }: Props) => {
 
       <Result
         title="ожидаемый результат"
-        value={bug.isLocalOnly ? newBug?.expect || "" : bug.expect || ""}
+        value={expect.displayText}
+        onToggleTask={expect.onToggleTask}
         onBlur={handleExpectBlur}
         colorType="success"
         autoFocus={false}

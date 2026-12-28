@@ -1,4 +1,5 @@
 import { resultMaxLength } from "@/shared/config";
+import type { TaskToggle } from "@/shared/lib/markdownEditing";
 import MarkdownEditor from "@/shared/ui/MarkdownEditor";
 
 type Props = {
@@ -11,6 +12,7 @@ type Props = {
   onPaste?: (event: ClipboardEvent) => void;
   onAttachFile?: () => void;
   onEditingChange?: (isEditing: boolean) => void;
+  onToggleTask?: (toggle: TaskToggle) => void;
 };
 
 const boxClassName =
@@ -30,6 +32,7 @@ const ResultTextarea = ({
   onPaste,
   onAttachFile,
   onEditingChange,
+  onToggleTask,
 }: Props) => (
   <MarkdownEditor
     value={value}
@@ -38,6 +41,7 @@ const ResultTextarea = ({
     maxLength={maxLength}
     onInput={onInput}
     onPaste={onPaste}
+    onToggleTask={onToggleTask}
     onFocus={() => onEditingChange?.(true)}
     onBlur={(next) => {
       onEditingChange?.(false);

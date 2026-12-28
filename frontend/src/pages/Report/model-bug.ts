@@ -1,4 +1,5 @@
 import { createEffect, createEvent, sample } from "effector";
+import { createTaskQueue } from "./model-task-queue";
 
 import { createBug, updateBug } from "@/entities/report";
 import type {
@@ -9,10 +10,12 @@ import type {
   BugFormData,
   BugUpdateData,
   BugClientEntity,
+  ResultFieldTypes,
 } from "@/entities/report";
 import { BugStatuses } from "@/shared/config";
 import { notificationMessages, notifyErrorRequested } from "@/shared/model";
 import {
+  $bugsStore,
   createBugFxDoneDataEvent,
   updateBugFxDoneDataEvent,
 } from "@/entities/report";
@@ -123,4 +126,24 @@ sample({
     data,
   }),
   target: updateBugFx,
+});
+
+export type ResultTaskTarget = {
+  reportId: string;
+  bugId: number;
+  field: ResultFieldTypes;
+};
+
+/** Очередь на баг, а не на поле: ответ сервера приносит оба результата вместе. */
+export const resultTaskQueue = createTaskQueue({
+  $records: $bugsStore,
+  saveFx: updateBugFx,
+  getRecordId: ({ bugId }: { bugId: number }) => bugId,
+  isSameText: (a: ResultTaskTarget, b: ResultTaskTarget) => a.field === b.field,
+  readText: (state, { bugId, field }) => state[bugId]?.[field],
+  toSaveParams: ({ reportId, bugId, field }, text) => ({
+    reportId,
+    bugId,
+    data: { [field]: text },
+  }),
 });

@@ -747,6 +747,13 @@
     opacity: 1;
   }
 
+  /* Чекбокс в тексте без <label>: зона нажатия 24px при квадрате 14px (WCAG 2.5.8). */
+  .checkbox-inline::after {
+    content: "";
+    position: absolute;
+    inset: calc((var(--size) - 1.5rem) / 2 - 1px);
+  }
+
   /* Маска режет и галочку «✔︎», которую daisyUI подставляет в этих режимах. */
   @media (forced-colors: active), print {
     .checkbox::before {

@@ -6,6 +6,7 @@ import { useUnit } from "effector-react";
 import { $authUserStore } from "@/entities/user";
 
 import { AttachmentChip, FilePreview } from "@/shared/ui";
+import type { TaskToggle } from "@/shared/lib/markdownEditing";
 import type { AttachmentTypes } from "@/shared/config";
 import {
   createCurlAttachmentFile,
@@ -33,6 +34,7 @@ type Props = {
     fileName: string
   ) => void | Promise<unknown>;
   onInput: (value: string) => void;
+  onToggleTask?: (toggle: TaskToggle) => void;
   disabled?: boolean;
 };
 
@@ -59,6 +61,7 @@ const Result = ({
   onAttachmentDelete,
   onAttachmentRename,
   onInput,
+  onToggleTask,
   disabled = false,
 }: Props) => {
   const currentUser = useUnit($authUserStore);
@@ -148,7 +151,7 @@ const Result = ({
 
   return (
     <div className="bug-result" onBlur={handleResultBlur}>
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <Title text={title} color={`var(--color-${colorType})`} />
         {/* Правило Enter тут своё. Подсказка живёт в строке заголовка: строкой ниже она
             сдвигала бы всю карточку на время правки. */}
@@ -163,6 +166,7 @@ const Result = ({
         onEditingChange={setIsEditing}
         placeholder={`Опишите ${title}...`}
         value={value || ""}
+        onToggleTask={onToggleTask}
         onBlur={onBlur}
         autoFocus={autoFocus}
         onInput={onInput}

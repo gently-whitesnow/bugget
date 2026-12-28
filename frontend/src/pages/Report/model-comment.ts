@@ -4,6 +4,7 @@ import {
   withoutAttachment,
   withRenamedAttachment,
 } from "./model-owner-attachments";
+import { createTaskQueue } from "./model-task-queue";
 import {
   createComment,
   updateComment,
@@ -450,4 +451,19 @@ sample({
 sample({
   clock: deleteCommentEvent,
   target: deleteCommentFx,
+});
+
+export type CommentTaskTarget = {
+  reportId: string;
+  bugId: number;
+  commentId: number;
+};
+
+export const commentTaskQueue = createTaskQueue({
+  $records: $commentsByBugId,
+  saveFx: updateCommentFx,
+  getRecordId: ({ commentId }: { commentId: number }) => commentId,
+  readText: (state, { bugId, commentId }: CommentTaskTarget) =>
+    state[bugId]?.find(({ id }) => id === commentId)?.text,
+  toSaveParams: (target, text) => ({ ...target, text }),
 });

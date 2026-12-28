@@ -9,6 +9,8 @@ import {
 } from "@/shared/lib";
 import { $authUserStore } from "@/entities/user";
 import {
+  commentTaskQueue,
+  type CommentTaskTarget,
   deleteCommentEvent,
   updateCommentEvent,
   createCommentAttachmentFx,
@@ -31,6 +33,7 @@ import {
   getCommentElementId,
   useCopyEntityAnchorLink,
 } from "@/pages/Report/lib";
+import { useTaskToggles } from "@/pages/Report/lib/useTaskToggles";
 
 type Props = {
   reportId: string;
@@ -72,6 +75,17 @@ const Comment = memo((props: Props) => {
   const avatarUrl = creatorUserId ? users[creatorUserId]?.imageUrl : undefined;
 
   const [isEditing, setIsEditing] = useState(false);
+
+  const taskTarget = useMemo(
+    (): CommentTaskTarget | null =>
+      isMyComment ? { reportId, bugId, commentId: id } : null,
+    [isMyComment, reportId, bugId, id]
+  );
+  const { displayText, onToggleTask } = useTaskToggles(
+    commentTaskQueue,
+    text,
+    taskTarget
+  );
 
   const handleUpdate = (newText: string) => {
     const trimmed = newText.trim();
@@ -190,7 +204,7 @@ const Comment = memo((props: Props) => {
         <div className="relative z-0">
           {isEditing ? (
             <InlineTextEdit
-              initialValue={text}
+              initialValue={displayText}
               onSave={handleUpdate}
               onCancel={() => setIsEditing(false)}
               onPaste={handlePaste}
@@ -201,7 +215,11 @@ const Comment = memo((props: Props) => {
               maxLength={commentMaxLength}
             />
           ) : (
-            <MarkdownText text={text} className="text-base-content text-sm" />
+            <MarkdownText
+              text={displayText}
+              onToggleTask={onToggleTask}
+              className="text-base-content text-sm"
+            />
           )}
         </div>
         <div className="mt-2">

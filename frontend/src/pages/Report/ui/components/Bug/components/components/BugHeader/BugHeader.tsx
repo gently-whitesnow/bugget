@@ -91,7 +91,7 @@ const BugHeader = ({
 
   return (
     <div className="bug-card-actions mb-1">
-      <div className="flex items-start gap-2">
+      <div className="flex flex-wrap items-start gap-2">
         <div className="flex-1 min-w-0">
           <AutoResizeTextarea
             ref={inputRef}
@@ -106,30 +106,45 @@ const BugHeader = ({
           />
         </div>
 
+        {!bug.isLocalOnly &&
+          onStatusChange &&
+          bug.status === BugStatuses.FIXED && (
+            // На узкой странице бейдж уходит под название, иначе названию не остаётся места
+            <div className="order-last flex w-full items-center @xl/app-layout:order-none @xl/app-layout:h-8 @xl/app-layout:w-auto">
+              <span className="badge badge-warning">ожидает проверки</span>
+            </div>
+          )}
+
         <div className="flex items-center gap-2">
-          {bug.isLocalOnly
-            ? !isFirstBug && (
-                <button
-                  onClick={handleDeleteLocalBug}
-                  className="btn btn-ghost btn-sm text-error hover:bg-error/10"
-                  title="Удалить локальный баг"
-                >
-                  <Trash2 className="w-5 h-5" />
-                </button>
-              )
-            : onStatusChange && (
-                <>
-                  {bug.status === BugStatuses.FIXED && (
-                    <span className="badge badge-warning">
-                      ожидает проверки
-                    </span>
-                  )}
-                  <BugStatusSelect
-                    status={bug.status}
-                    onChange={onStatusChange}
-                  />
-                </>
+          {bug.isLocalOnly ? (
+            !isFirstBug && (
+              <button
+                onClick={handleDeleteLocalBug}
+                className="btn btn-ghost btn-sm text-error hover:bg-error/10"
+                title="Удалить локальный баг"
+              >
+                <Trash2 className="w-5 h-5" />
+              </button>
+            )
+          ) : (
+            <>
+              {onStatusChange && (
+                <BugStatusSelect
+                  status={bug.status}
+                  onChange={onStatusChange}
+                />
               )}
+              <a
+                href={getBugAnchorHref(bug.id)}
+                onClick={handleCopyBugLink}
+                className="btn btn-ghost btn-sm btn-square text-base-content/70"
+                title="Скопировать ссылку на баг"
+                aria-label="Скопировать ссылку на баг"
+              >
+                <LinkIcon className="w-4 h-4" />
+              </a>
+            </>
+          )}
         </div>
       </div>
 
@@ -144,14 +159,6 @@ const BugHeader = ({
             <span>{authorFragment}</span>
           </div>
           {isAgentBug ? <span className="badge">агент</span> : null}
-          <a
-            href={getBugAnchorHref(bug.id)}
-            onClick={handleCopyBugLink}
-            className="text-base-content/55 hover:text-primary transition-colors"
-            title="Скопировать ссылку на баг"
-          >
-            <LinkIcon className="w-4 h-4" />
-          </a>
         </div>
       )}
     </div>

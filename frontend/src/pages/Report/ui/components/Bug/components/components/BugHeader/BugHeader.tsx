@@ -24,6 +24,8 @@ type Props = {
   isFirstBug?: boolean;
 };
 
+const titlePlaceholder = "Название бага";
+
 const BugHeader = ({
   bug,
   onStatusChange,
@@ -81,8 +83,8 @@ const BugHeader = ({
     }
   };
 
-  const inputClassName =
-    "w-full text-lg font-bold min-h-[28px] bg-transparent border-none outline-none focus:outline-none focus:ring-0";
+  const titleTextClassName = "col-start-1 row-start-1 text-lg font-bold";
+  const inputClassName = `${titleTextClassName} w-0 min-w-full min-h-[28px] bg-transparent border-none outline-none focus:outline-none focus:ring-0`;
 
   const handleCopyBugLink = useCopyAnchorLink({
     anchorHref: getBugAnchorHref(bug.id),
@@ -92,18 +94,39 @@ const BugHeader = ({
   return (
     <div className="bug-card-actions mb-1">
       <div className="flex flex-wrap items-start gap-2">
-        <div className="flex-1 min-w-0">
-          <AutoResizeTextarea
-            ref={inputRef}
-            value={localTitle}
-            onChange={setLocalTitle}
-            onBlur={handleTitleSave}
-            onSave={handleTitleSave}
-            maxLength={128}
-            rollbackValue={displayTitle}
-            className={inputClassName}
-            placeholder="Название бага"
-          />
+        <div className="flex min-w-0 flex-1 items-start gap-2">
+          {/* Поле само по тексту не сужается: ширину задаёт невидимая копия названия,
+              чтобы ссылка стояла сразу за ним. Запас справа — под каретку. */}
+          <div className="grid min-w-0">
+            <span
+              aria-hidden="true"
+              className={`${titleTextClassName} invisible h-0 pe-0.5 whitespace-pre-wrap wrap-anywhere`}
+            >
+              {localTitle || titlePlaceholder}
+            </span>
+            <AutoResizeTextarea
+              ref={inputRef}
+              value={localTitle}
+              onChange={setLocalTitle}
+              onBlur={handleTitleSave}
+              onSave={handleTitleSave}
+              maxLength={128}
+              rollbackValue={displayTitle}
+              className={inputClassName}
+              placeholder={titlePlaceholder}
+            />
+          </div>
+          {!bug.isLocalOnly && (
+            <a
+              href={getBugAnchorHref(bug.id)}
+              onClick={handleCopyBugLink}
+              className="btn btn-ghost btn-sm btn-square text-base-content/70"
+              title="Скопировать ссылку на баг"
+              aria-label="Скопировать ссылку на баг"
+            >
+              <LinkIcon className="w-4 h-4" />
+            </a>
+          )}
         </div>
 
         {!bug.isLocalOnly &&
@@ -116,35 +139,22 @@ const BugHeader = ({
           )}
 
         <div className="flex items-center gap-2">
-          {bug.isLocalOnly ? (
-            !isFirstBug && (
-              <button
-                onClick={handleDeleteLocalBug}
-                className="btn btn-ghost btn-sm text-error hover:bg-error/10"
-                title="Удалить локальный баг"
-              >
-                <Trash2 className="w-5 h-5" />
-              </button>
-            )
-          ) : (
-            <>
-              {onStatusChange && (
+          {bug.isLocalOnly
+            ? !isFirstBug && (
+                <button
+                  onClick={handleDeleteLocalBug}
+                  className="btn btn-ghost btn-sm text-error hover:bg-error/10"
+                  title="Удалить локальный баг"
+                >
+                  <Trash2 className="w-5 h-5" />
+                </button>
+              )
+            : onStatusChange && (
                 <BugStatusSelect
                   status={bug.status}
                   onChange={onStatusChange}
                 />
               )}
-              <a
-                href={getBugAnchorHref(bug.id)}
-                onClick={handleCopyBugLink}
-                className="btn btn-ghost btn-sm btn-square text-base-content/70"
-                title="Скопировать ссылку на баг"
-                aria-label="Скопировать ссылку на баг"
-              >
-                <LinkIcon className="w-4 h-4" />
-              </a>
-            </>
-          )}
         </div>
       </div>
 

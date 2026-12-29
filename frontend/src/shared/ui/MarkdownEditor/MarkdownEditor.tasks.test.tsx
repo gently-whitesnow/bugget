@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { EditorView } from "@codemirror/view";
 import MarkdownEditor from "./MarkdownEditor";
 
 const setup = (value: string) => {
@@ -100,6 +101,30 @@ describe("MarkdownEditor: переключение задач", () => {
     expect(content.textContent).toBe(draft);
     expect(boxes()[0].checked).toBe(true);
   });
+
+  it.each([
+    ["в конце", "- [ ] a", "- [x] a", "", "\n", "- [x] a\n"],
+    ["в начале", "- [ ] a", "- [x] a", "\n\n", "", "\n\n- [x] a"],
+    ["с CRLF", "x\r\n- [ ] a", "x\r\n- [x] a", "\n", " ", "\nx\n- [x] a "],
+  ])(
+    "лишние пробелы %s не мешают чужой отметке",
+    (_, saved, next, before, after, expected) => {
+      const { content, setValue } = setup(saved);
+      const view = EditorView.findFromDOM(content)!;
+      view.dispatch({
+        changes: [
+          { from: 0, insert: before },
+          { from: view.state.doc.length, insert: after },
+        ],
+      });
+      const box = boxes()[0];
+
+      setValue(next);
+
+      expect(view.state.doc.toString()).toBe(expected);
+      expect(boxes()[0]).toBe(box);
+    }
+  );
 
   it("включает чекбоксы, когда запись становится доступной", () => {
     const { setValue } = setup("- [ ] **важный** пункт");

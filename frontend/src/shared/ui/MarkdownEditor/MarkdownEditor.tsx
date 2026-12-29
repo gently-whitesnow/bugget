@@ -246,8 +246,9 @@ const MarkdownEditor = ({
     const previous = normalizeLineBreaks(previousValueRef.current);
     previousValueRef.current = value;
     const next = normalizeLineBreaks(value);
-    const current = view?.state.doc.toString();
-    if (!view || current === next) return;
+    if (!view) return;
+    const current = view.state.doc.toString();
+    if (current === next) return;
 
     if (!differOnlyInTasks(previous, next)) {
       view.dispatch({
@@ -257,12 +258,14 @@ const MarkdownEditor = ({
     }
 
     // Отметка или её откат не повод терять черновик, набранный тем временем.
-    if (current !== previous) return;
+    // Крайние пробелы черновиком не считаем: при сохранении их обрезают.
+    if (current.trim() !== previous.trim()) return;
+    const shift = current.search(/\S/) - previous.search(/\S/);
     // Меняем только отметки: замена всего текста пересоздала бы чекбокс под фокусом.
     const changes = [];
     for (let i = 0; i < next.length; i++) {
       if (previous[i] !== next[i])
-        changes.push({ from: i, to: i + 1, insert: next[i] });
+        changes.push({ from: i + shift, to: i + shift + 1, insert: next[i] });
     }
     view.dispatch({ changes });
   }, [value]);

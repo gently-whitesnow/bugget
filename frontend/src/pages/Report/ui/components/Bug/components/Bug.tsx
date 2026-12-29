@@ -13,7 +13,6 @@ import {
   $attachmentsData,
 } from "../../../../model-attachment";
 import { bugSaveQueue, updateBugDataEvent } from "@/pages/Report/model-bug";
-import { usePendingText } from "@/pages/Report/lib/usePendingText";
 import { differOnlyInTasks } from "@/shared/lib/markdownEditing";
 import { $reportIdStore } from "@/entities/report";
 import {
@@ -38,16 +37,18 @@ import "./Bug.css";
 
 /**
  * Из несохранённого показываем только отметки: правку текста держит сам редактор, и при
- * ошибке черновик должен остаться в нём.
+ * ошибке черновик должен остаться в нём. Правка может стоять в очереди после отметки.
  */
-const useResultText = (
-  bugId: number,
-  field: ResultFieldTypes,
-  saved: string
-) => {
-  const pending = usePendingText(bugSaveQueue, bugId, field, saved);
-  return differOnlyInTasks(saved, pending) ? pending : saved;
-};
+const useResultText = (bugId: number, field: ResultFieldTypes, saved: string) =>
+  useStoreMap({
+    store: bugSaveQueue.$queue,
+    keys: [bugId, field, saved] as const,
+    fn: (queue, [id, name, text]) =>
+      (queue[id] ?? [])
+        .map(({ data }) => data[name] ?? text)
+        .filter((pending) => differOnlyInTasks(text, pending))
+        .at(-1) ?? text,
+  });
 
 type Props = {
   bug: BugClientEntity;

@@ -98,7 +98,8 @@ const build = (view: EditorView): DecorationSet => {
     add: (from: number, to: number, value: Decoration) =>
       ranges.push({ from, to, value }),
   };
-  const interactive = view.state.facet(tasksInteractive);
+  // В правке отметка — часть черновика, поэтому доступна и там, где сохранять ещё нечего.
+  const interactive = view.hasFocus || view.state.facet(tasksInteractive);
   // Строка с курсором показывает исходник: иначе правку не навести вслепую.
   const openLines = view.hasFocus
     ? new Set(
@@ -151,7 +152,7 @@ const build = (view: EditorView): DecorationSet => {
         if (node.name === "TaskMarker") {
           const mark = view.state.doc.sliceString(node.from, node.to);
           const line = view.state.doc.lineAt(node.from);
-          if (interactive) builder.add(line.from, line.from, taskLine);
+          builder.add(line.from, line.from, taskLine);
           builder.add(
             node.from,
             node.to,

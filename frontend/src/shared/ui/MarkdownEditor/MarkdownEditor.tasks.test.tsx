@@ -117,4 +117,19 @@ describe("MarkdownEditor: переключение задач", () => {
     setValue("- [ ] **важный** пункт", true);
     expect(boxes()[0].disabled).toBe(false);
   });
+
+  it("без владельца отметка в правке меняет черновик", async () => {
+    const { setValue, content, onToggleTask, onBlur } = setup("x\n- [ ] a");
+    setValue("x\n- [ ] a", false);
+    content.focus();
+    // О фокусе CodeMirror узнаёт с задержкой.
+    await vi.waitFor(() => expect(boxes()[0].disabled).toBe(false));
+
+    click(boxes()[0]);
+    expect(boxes()[0].checked).toBe(true);
+    expect(onToggleTask).not.toHaveBeenCalled();
+
+    content.blur();
+    expect(onBlur).toHaveBeenLastCalledWith("x\n- [x] a");
+  });
 });

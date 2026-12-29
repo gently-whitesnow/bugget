@@ -1,7 +1,7 @@
 import { Facet } from "@codemirror/state";
 import { ViewPlugin, type EditorView } from "@codemirror/view";
 
-/** Можно ли нажимать чекбоксы задач. */
+/** Можно ли нажимать чекбоксы задач вне правки. */
 export const tasksInteractive = Facet.define<boolean, boolean>({
   combine: (values) => values.some(Boolean),
 });

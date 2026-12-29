@@ -71,6 +71,45 @@
   --noise: 0;
 }
 
+/* Чернила семантики: цвет мелких точек и иконок на base-*. В светлой теме чистые
+   info, warning и secondary дают к фону меньше 3:1, поэтому подтемнены своей же
+   парой: warning — своим content (base-content увёл бы жёлтый в оливку),
+   остальные — base-content. */
+@theme {
+  --color-secondary-ink: color-mix(
+    in oklab,
+    var(--color-secondary) 80%,
+    var(--color-base-content)
+  );
+  --color-info-ink: color-mix(
+    in oklab,
+    var(--color-info) 75%,
+    var(--color-base-content)
+  );
+  --color-success-ink: color-mix(
+    in oklab,
+    var(--color-success) 90%,
+    var(--color-base-content)
+  );
+  --color-warning-ink: color-mix(
+    in oklab,
+    var(--color-warning) 55%,
+    var(--color-warning-content)
+  );
+}
+
+/* В тёмной теме чистые тоны дают к фону не меньше 4.3:1. */
+@layer base {
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-secondary-ink: var(--color-secondary);
+      --color-info-ink: var(--color-info);
+      --color-success-ink: var(--color-success);
+      --color-warning-ink: var(--color-warning);
+    }
+  }
+}
+
 @layer components {
   .field-label,
   .label-text {
@@ -229,6 +268,14 @@
   .btn-sm {
     --btn-p: 0.625rem;
     --fontsize: 0.75rem;
+  }
+  /* .btn выше перебивает и адаптивный модификатор daisyUI: другие пары
+     «брейкпоинт + размер» добавлять сюда же. */
+  .sm\:btn-xs {
+    @variant sm {
+      --btn-p: 0.5rem;
+      --fontsize: 0.6875rem;
+    }
   }
 
   .btn-md {
@@ -498,58 +545,24 @@
     min-width: var(--size);
   }
 
-  /* Тон бейджа. В светлой теме чистые info, warning и secondary дают к фону
-     меньше 3:1, поэтому чернила подтемнены своей же парой: warning — своим
-     content (base-content увёл бы жёлтый в оливку), остальные — base-content. */
+  /* Тон бейджа — чернила семантики, см. --color-*-ink. */
   .badge-primary {
     --badge-ink: var(--color-primary);
   }
   .badge-secondary {
-    --badge-ink: color-mix(
-      in oklab,
-      var(--color-secondary) 80%,
-      var(--color-base-content)
-    );
+    --badge-ink: var(--color-secondary-ink);
   }
   .badge-info {
-    --badge-ink: color-mix(
-      in oklab,
-      var(--color-info) 75%,
-      var(--color-base-content)
-    );
+    --badge-ink: var(--color-info-ink);
   }
   .badge-success {
-    --badge-ink: color-mix(
-      in oklab,
-      var(--color-success) 90%,
-      var(--color-base-content)
-    );
+    --badge-ink: var(--color-success-ink);
   }
   .badge-warning {
-    --badge-ink: color-mix(
-      in oklab,
-      var(--color-warning) 55%,
-      var(--color-warning-content)
-    );
+    --badge-ink: var(--color-warning-ink);
   }
   .badge-error {
     --badge-ink: var(--color-error);
-  }
-
-  /* В тёмной теме чистые тоны дают к фону не меньше 4.3:1. */
-  @media (prefers-color-scheme: dark) {
-    .badge-secondary {
-      --badge-ink: var(--color-secondary);
-    }
-    .badge-info {
-      --badge-ink: var(--color-info);
-    }
-    .badge-success {
-      --badge-ink: var(--color-success);
-    }
-    .badge-warning {
-      --badge-ink: var(--color-warning);
-    }
   }
 
   .badge:is(

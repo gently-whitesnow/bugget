@@ -1,10 +1,24 @@
-import { Notification, NotificationAction } from "@/shared/model";
+import { FocusEvent, MouseEvent, useState } from "react";
+import {
+  CircleAlert,
+  CircleCheck,
+  Info,
+  LucideIcon,
+  TriangleAlert,
+} from "lucide-react";
+import {
+  Notification,
+  NotificationAction,
+  NotificationType,
+} from "@/shared/model";
+import { CloseButton } from "./CloseButton";
+import "./ToastNotificationItem.css";
 
 type Props = {
   notification: Notification;
   isClosing: boolean;
-  onMouseEnter: () => void;
-  onMouseLeave: () => void;
+  onPause: () => void;
+  onResume: () => void;
   onClose: () => void;
 };
 
@@ -13,100 +27,98 @@ const getActionKindClass = (kind: NotificationAction["kind"]) => {
     case "primary":
       return "btn-primary";
     case "outline":
-      return "btn-outline";
+      return "";
     case "ghost":
     default:
       return "btn-ghost";
   }
 };
 
-const getAlertTypeClass = (type: "success" | "error" | "warning" | "info") => {
-  switch (type) {
-    case "success":
-      return "border-success/45 bg-success/20 text-base-content";
-    case "error":
-      return "border-error/45 bg-error/20 text-base-content";
-    case "warning":
-      return "border-warning/50 bg-warning/24 text-base-content";
-    case "info":
-    default:
-      return "border-info/45 bg-info/20 text-base-content";
-  }
+const appearanceByType: Record<
+  NotificationType,
+  { Icon: LucideIcon; toneClassName: string }
+> = {
+  success: { Icon: CircleCheck, toneClassName: "text-success-ink" },
+  error: { Icon: CircleAlert, toneClassName: "text-error" },
+  warning: { Icon: TriangleAlert, toneClassName: "text-warning-ink" },
+  info: { Icon: Info, toneClassName: "text-info-ink" },
 };
 
 export const ToastNotificationItem = ({
   notification,
   isClosing,
-  onMouseEnter,
-  onMouseLeave,
+  onPause,
+  onResume,
   onClose,
 }: Props) => {
+  const [isEntering, setIsEntering] = useState(true);
   const hasCountBadge = (notification.count ?? 1) > 1;
+  // Клик мышью тоже оставляет фокус на кнопке, но держать уведомление он не должен.
+  const handleMouseLeave = ({ currentTarget }: MouseEvent<HTMLElement>) => {
+    if (!currentTarget.querySelector(":focus-visible")) onResume();
+  };
+
+  const handleFocus = ({ target }: FocusEvent<HTMLElement>) => {
+    if (target.matches(":focus-visible")) onPause();
+  };
+
+  const handleBlur = ({
+    currentTarget,
+    relatedTarget,
+  }: FocusEvent<HTMLElement>) => {
+    const isFocusInside = currentTarget.contains(relatedTarget);
+    if (!isFocusInside && !currentTarget.matches(":hover")) onResume();
+  };
+
+  const { Icon, toneClassName } = appearanceByType[notification.type];
 
   return (
     <div
-      className={[
-        "pointer-events-auto w-full",
-        "transition-all duration-200 ease-out motion-reduce:transition-none",
-        isClosing
-          ? "translate-x-6 opacity-0 motion-reduce:translate-x-0"
-          : "translate-x-0 opacity-100",
-      ].join(" ")}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
+      className="toast-item"
+      data-closing={isClosing}
+      onMouseEnter={onPause}
+      onMouseLeave={handleMouseLeave}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
     >
-      <div
-        className={[
-          "w-full border p-4",
-          getAlertTypeClass(notification.type),
-          "shadow-lg rounded-box backdrop-blur-sm",
-        ].join(" ")}
-        role="status"
-      >
-        <div className="w-full">
-          <div className="flex items-start justify-between gap-2">
-            <div className="leading-tight">{notification.title}</div>
+      <div className="min-h-0">
+        <div
+          className="toast-item-card pointer-events-auto mt-2 flex items-start gap-2 rounded-[14px] border border-base-content/15 bg-base-100 p-3 text-sm text-base-content shadow-xl"
+          data-entering={isEntering}
+          onAnimationEnd={() => setIsEntering(false)}
+          role={notification.type === "error" ? "alert" : "status"}
+        >
+          <span className={`flex h-5 shrink-0 items-center ${toneClassName}`}>
+            <Icon className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1 wrap-anywhere">
             <div className="flex items-center gap-2">
+              <span className="font-medium">{notification.title}</span>
               {hasCountBadge && (
-                <span className="badge badge-sm badge-neutral">
-                  x{notification.count}
-                </span>
+                <span className="badge badge-count">×{notification.count}</span>
               )}
-              <button
-                className="btn btn-ghost btn-xs"
-                type="button"
-                onClick={onClose}
-                aria-label="Dismiss notification"
-              >
-                ✕
-              </button>
             </div>
+            {notification.message && (
+              <div className="mt-0.5 text-base-content/70">
+                {notification.message}
+              </div>
+            )}
+            {notification.actions && notification.actions.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {notification.actions.map((action, index) => (
+                  <button
+                    key={`${notification.id}-${action.label}-${index}`}
+                    className={`btn sm:btn-xs ${getActionKindClass(action.kind)}`}
+                    type="button"
+                    onClick={action.onClick}
+                  >
+                    {action.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-
-          {notification.message && (
-            <div className="mt-1 text-sm leading-snug">
-              {notification.message}
-            </div>
-          )}
-
-          {notification.actions && notification.actions.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {notification.actions.map((action, index) => (
-                <button
-                  key={`${notification.id}-${action.label}-${index}`}
-                  className={[
-                    "btn btn-xs",
-                    getActionKindClass(action.kind ?? "ghost"),
-                  ].join(" ")}
-                  style={{ borderWidth: "1px" }}
-                  type="button"
-                  onClick={action.onClick}
-                >
-                  {action.label}
-                </button>
-              ))}
-            </div>
-          )}
+          <CloseButton label="Закрыть уведомление" onClick={onClose} />
         </div>
       </div>
     </div>

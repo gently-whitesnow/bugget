@@ -5,18 +5,15 @@ import ReactMarkdown, {
 } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
-import {
-  createTaskToggle,
-  type TaskToggle,
-} from "@/shared/lib/markdownEditing";
+import { toggleTaskAt } from "@/shared/lib/markdownEditing";
 import { rehypeTaskOffsets } from "./rehypeTaskOffsets";
 import "./MarkdownText.css";
 
 type Props = {
   text: string;
   className?: string;
-  /** Без колбека чекбоксы задач только показывают состояние. */
-  onToggleTask?: (toggle: TaskToggle) => void;
+  /** Получает текст с новой отметкой. Без колбека чекбоксы только показывают состояние. */
+  onToggleTask?: (text: string) => void;
 };
 
 // Через контекст, а не замыкание в `components`: новый тип компонента перемонтировал бы
@@ -97,8 +94,8 @@ const components: Components = {
 const MarkdownText = ({ text, className = "", onToggleTask }: Props) => {
   const toggleAt = onToggleTask
     ? (offset: number) => {
-        const toggle = createTaskToggle(text, offset);
-        if (toggle) onToggleTask(toggle);
+        const next = toggleTaskAt(text, offset);
+        if (next !== null) onToggleTask(next);
       }
     : null;
 

@@ -1,14 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import {
-  applyTaskToggles,
-  type TaskToggle,
-} from "@/shared/lib/markdownEditing";
 import MarkdownEditor from "./MarkdownEditor";
 
 const setup = (value: string) => {
-  const onToggleTask = vi.fn<(toggle: TaskToggle) => void>();
+  const onToggleTask = vi.fn<(text: string) => void>();
   const onBlur = vi.fn();
   const onFocus = vi.fn();
   const element = (next: string, canToggle = true) => (
@@ -51,9 +47,7 @@ describe("MarkdownEditor: переключение задач", () => {
     click(boxes()[1]);
 
     expect(onToggleTask).toHaveBeenCalledTimes(1);
-    expect(applyTaskToggles(source, [onToggleTask.mock.calls[0][0]])).toBe(
-      "x\r\n- [ ] a\r\n- [x] b"
-    );
+    expect(onToggleTask).toHaveBeenCalledWith("x\r\n- [ ] a\r\n- [x] b");
     expect(onFocus).not.toHaveBeenCalled();
     expect(onBlur).not.toHaveBeenCalled();
     // Пока владелец не принял отметку, галочки нет.

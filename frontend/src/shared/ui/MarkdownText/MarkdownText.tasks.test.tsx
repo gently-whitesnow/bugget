@@ -1,11 +1,7 @@
 // @vitest-environment jsdom
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import {
-  applyTaskToggles,
-  type TaskToggle,
-} from "@/shared/lib/markdownEditing";
 import MarkdownText from "./MarkdownText";
 
 const setup = (initial: string) => {
@@ -13,12 +9,7 @@ const setup = (initial: string) => {
   const Owner = () => {
     const [text, setText] = useState(initial);
     current.text = text;
-    const handleToggle = useCallback(
-      (toggle: TaskToggle) =>
-        setText((prev) => applyTaskToggles(prev, [toggle])),
-      []
-    );
-    return <MarkdownText text={text} onToggleTask={handleToggle} />;
+    return <MarkdownText text={text} onToggleTask={setText} />;
   };
   render(<Owner />);
   return current;

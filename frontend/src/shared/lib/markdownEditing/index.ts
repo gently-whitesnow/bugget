@@ -5,12 +5,9 @@ export type { MarkdownKeyAction, SubmitMode } from "./keymap";
 export type { TextSnapshot } from "./types";
 export { useMarkdownHotkeys } from "./useMarkdownHotkeys";
 export {
-  applyTaskToggles,
-  createTaskToggle,
   differOnlyInTasks,
   findTaskOffset,
-  hasTask,
   normalizeLineBreaks,
+  toggleTaskAt,
   toSourceOffset,
 } from "./tasks";
-export type { TaskToggle } from "./tasks";

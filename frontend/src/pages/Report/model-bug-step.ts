@@ -4,7 +4,7 @@ import {
   withoutAttachment,
   withRenamedAttachment,
 } from "./model-owner-attachments";
-import { createTaskQueue } from "./model-task-queue";
+import { createSaveQueue } from "./model-save-queue";
 
 import {
   createBugStep,
@@ -429,21 +429,10 @@ sample({
   target: updateBugStepsOrderFx,
 });
 
-export type StepTaskTarget = {
-  reportId: string;
-  bugId: number;
-  stepId: number;
-};
-
-export const stepTaskQueue = createTaskQueue({
-  $records: $bugStepsStore,
+export const stepSaveQueue = createSaveQueue({
   saveFx: patchBugStepFx,
-  getRecordId: ({ stepId }: { stepId: number }) => stepId,
-  getField: () => "text",
+  getRecordId: ({ stepId }) => stepId,
   getFields: ({ payload }) => payload,
-  readText: (state, { bugId, stepId }: StepTaskTarget) =>
-    state[bugId]?.find(({ id }) => id === stepId)?.text,
-  toSaveParams: (target, text) => ({ ...target, payload: { text } }),
 });
 
 sample({
@@ -454,13 +443,11 @@ sample({
     stepId,
     payload: { text },
   }),
-  target: stepTaskQueue.saveEdit,
+  target: stepSaveQueue.save,
 });
 
 sample({
   clock: deleteBugStepFx.doneData,
   fn: ({ stepId }) => stepId,
-  target: stepTaskQueue.dropRecord,
+  target: stepSaveQueue.drop,
 });
-
-sample({ clock: stepTaskQueue.toggleMissed, target: notifyErrorRequested });

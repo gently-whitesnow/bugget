@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { useStoreMap, useUnit } from "effector-react";
 
 import {
@@ -13,12 +12,9 @@ import {
   uploadAttachmentFx,
   $attachmentsData,
 } from "../../../../model-attachment";
-import {
-  resultTaskQueue,
-  type ResultTaskTarget,
-  updateBugDataEvent,
-} from "@/pages/Report/model-bug";
-import { useTaskToggles } from "@/pages/Report/lib/useTaskToggles";
+import { bugSaveQueue, updateBugDataEvent } from "@/pages/Report/model-bug";
+import { usePendingText } from "@/pages/Report/lib/usePendingText";
+import { differOnlyInTasks } from "@/shared/lib/markdownEditing";
 import { $reportIdStore } from "@/entities/report";
 import {
   $focusedBugClientId,
@@ -40,20 +36,17 @@ import BugSteps from "./components/BugSteps/BugSteps";
 
 import "./Bug.css";
 
-/** Текст результата с отметками; у ещё не созданного бага отмечать нечего. */
-const useResultTasks = (
-  bug: BugClientEntity,
-  reportId: string | null,
+/**
+ * Из несохранённого показываем только отметки: правку текста держит сам редактор, и при
+ * ошибке черновик должен остаться в нём.
+ */
+const useResultText = (
+  bugId: number,
   field: ResultFieldTypes,
-  text: string
+  saved: string
 ) => {
-  const { id: bugId, isLocalOnly } = bug;
-  const target = useMemo(
-    (): ResultTaskTarget | null =>
-      isLocalOnly || !reportId ? null : { reportId, bugId, field },
-    [isLocalOnly, reportId, bugId, field]
-  );
-  return useTaskToggles(resultTaskQueue, text, target);
+  const pending = usePendingText(bugSaveQueue, bugId, field, saved);
+  return differOnlyInTasks(saved, pending) ? pending : saved;
 };
 
 type Props = {
@@ -73,15 +66,13 @@ const Bug = ({ bug, totalBugsCount }: Props) => {
     deleteAttachmentEvent,
     renameAttachmentFx,
   });
-  const receive = useResultTasks(
-    bug,
-    reportId,
+  const receive = useResultText(
+    bug.id,
     BugResultTypes.RECEIVE,
     (bug.isLocalOnly ? newBug?.receive : bug.receive) || ""
   );
-  const expect = useResultTasks(
-    bug,
-    reportId,
+  const expect = useResultText(
+    bug.id,
     BugResultTypes.EXPECT,
     (bug.isLocalOnly ? newBug?.expect : bug.expect) || ""
   );
@@ -132,6 +123,12 @@ const Bug = ({ bug, totalBugsCount }: Props) => {
     }
     updateBugFields(bug.id, data);
   };
+
+  // У ещё не созданного бага сохранять отметку некуда.
+  const handleToggleTask = (field: ResultFieldTypes) =>
+    bug.isLocalOnly
+      ? undefined
+      : (text: string) => updateBugFields(bug.id, { [field]: text });
 
   const handleReceiveBlur = (value: string) => {
     if (bug.isLocalOnly) {
@@ -212,8 +209,8 @@ const Bug = ({ bug, totalBugsCount }: Props) => {
 
       <Result
         title="фактический результат"
-        value={receive.displayText}
-        onToggleTask={receive.onToggleTask}
+        value={receive}
+        onToggleTask={handleToggleTask(BugResultTypes.RECEIVE)}
         onBlur={handleReceiveBlur}
         colorType="error"
         autoFocus={bug.clientId === focusedClientId}
@@ -230,8 +227,8 @@ const Bug = ({ bug, totalBugsCount }: Props) => {
 
       <Result
         title="ожидаемый результат"
-        value={expect.displayText}
-        onToggleTask={expect.onToggleTask}
+        value={expect}
+        onToggleTask={handleToggleTask(BugResultTypes.EXPECT)}
         onBlur={handleExpectBlur}
         colorType="success"
         autoFocus={false}

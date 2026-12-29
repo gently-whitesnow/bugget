@@ -1,44 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
-  applyTaskToggles,
-  createTaskToggle,
   differOnlyInTasks,
   findTaskOffset,
+  toggleTaskAt,
   toSourceOffset,
 } from "./tasks";
 
-const toggle = (text: string, offset: number) => {
-  const created = createTaskToggle(text, offset);
-  return created ? applyTaskToggles(text, [created]) : null;
-};
-
-describe("applyTaskToggles", () => {
+describe("toggleTaskAt", () => {
   it("меняет ровно один символ", () => {
-    expect(toggle("- [ ] a  \r\n\r\n- [x] b\t", 2)).toBe(
+    expect(toggleTaskAt("- [ ] a  \r\n\r\n- [x] b\t", 2)).toBe(
       "- [x] a  \r\n\r\n- [x] b\t"
     );
-    expect(toggle("- [X] a", 2)).toBe("- [ ] a");
+    expect(toggleTaskAt("- [X] a", 2)).toBe("- [ ] a");
   });
 
-  it("не теряет переключения разных пунктов", () => {
-    const text = "- [ ] a\n- [ ] b";
-    const toggles = [createTaskToggle(text, 2)!, createTaskToggle(text, 10)!];
-
-    expect(applyTaskToggles(text, toggles)).toBe("- [x] a\n- [x] b");
-  });
-
-  it("не трогает текст, где пункта на прежнем месте уже нет", () => {
-    const created = createTaskToggle("- [ ] a", 2)!;
-
-    for (const changed of ["", "новый текст", "- [ ] b", "1. [ ] a"]) {
-      expect(applyTaskToggles(changed, [created])).toBe(changed);
+  it("не трогает текст, где отметки на этом месте нет", () => {
+    for (const text of ["", "новый текст", "- [ссылка](x)"]) {
+      expect(toggleTaskAt(text, 2)).toBeNull();
     }
-  });
-
-  it("не снимает отметку, которую уже поставил другой", () => {
-    const created = createTaskToggle("- [ ] a", 2)!;
-
-    expect(applyTaskToggles("- [x] a", [created])).toBe("- [x] a");
   });
 });
 

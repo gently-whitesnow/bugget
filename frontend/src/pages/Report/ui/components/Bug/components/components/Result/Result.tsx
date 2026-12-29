@@ -6,7 +6,6 @@ import { useUnit } from "effector-react";
 import { $authUserStore } from "@/entities/user";
 
 import { AttachmentChip, FilePreview } from "@/shared/ui";
-import type { TaskToggle } from "@/shared/lib/markdownEditing";
 import type { AttachmentTypes } from "@/shared/config";
 import {
   createCurlAttachmentFile,
@@ -34,7 +33,7 @@ type Props = {
     fileName: string
   ) => void | Promise<unknown>;
   onInput: (value: string) => void;
-  onToggleTask?: (toggle: TaskToggle) => void;
+  onToggleTask?: (text: string) => void;
   disabled?: boolean;
 };
 

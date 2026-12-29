@@ -1,5 +1,4 @@
 import { resultMaxLength } from "@/shared/config";
-import type { TaskToggle } from "@/shared/lib/markdownEditing";
 import MarkdownEditor from "@/shared/ui/MarkdownEditor";
 
 type Props = {
@@ -12,7 +11,7 @@ type Props = {
   onPaste?: (event: ClipboardEvent) => void;
   onAttachFile?: () => void;
   onEditingChange?: (isEditing: boolean) => void;
-  onToggleTask?: (toggle: TaskToggle) => void;
+  onToggleTask?: (text: string) => void;
 };
 
 const boxClassName =

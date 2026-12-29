@@ -1,20 +1,7 @@
-/**
- * Переключение пункта задачи в исходном тексте. `line` — остаток строки после отметки:
- * по нему видно, что под тем же смещением всё ещё тот самый пункт.
- */
-export type TaskToggle = {
-  /** Смещение символа `[`. */
-  offset: number;
-  checked: boolean;
-  line: string;
-};
-
-const readTask = (text: string, offset: number) => {
-  const mark = /\[([ \txX])\](?=\s)([^\r\n]*)/y;
+const isTaskAt = (text: string, offset: number): boolean => {
+  const mark = /\[[ \txX]\](?=\s)/y;
   mark.lastIndex = offset;
-  const match = mark.exec(text);
-  if (!match) return null;
-  return { checked: match[1].toLowerCase() === "x", line: match[2] };
+  return mark.test(text);
 };
 
 /** Смещение отметки в пункте списка, который начинается в `itemOffset`. */
@@ -26,36 +13,21 @@ export const findTaskOffset = (
   const lead = /(?:[-*+]|\d{1,9}[.)])[\s>]+/y;
   lead.lastIndex = itemOffset;
   if (!lead.test(text)) return null;
-  return readTask(text, lead.lastIndex) ? lead.lastIndex : null;
+  return isTaskAt(text, lead.lastIndex) ? lead.lastIndex : null;
 };
 
-export const createTaskToggle = (
-  text: string,
-  offset: number
-): TaskToggle | null => {
-  const task = readTask(text, offset);
-  return task && { offset, checked: !task.checked, line: task.line };
+/** Переключает пункт задачи; `offset` — смещение символа `[`. Меняется один символ. */
+export const toggleTaskAt = (text: string, offset: number): string | null => {
+  if (!isTaskAt(text, offset)) return null;
+  const isChecked = text[offset + 1].toLowerCase() === "x";
+  return `${text.slice(0, offset + 1)}${isChecked ? " " : "x"}${text.slice(offset + 2)}`;
 };
-
-export const hasTask = (text: string, { offset, line }: TaskToggle): boolean =>
-  readTask(text, offset)?.line === line;
-
-/** Меняет по одному символу на пункт; пункт, которого на месте уже нет, пропускает. */
-export const applyTaskToggles = (
-  text: string,
-  toggles: readonly TaskToggle[]
-): string =>
-  toggles.reduce((current, { offset, checked, line }) => {
-    const task = readTask(current, offset);
-    if (!task || task.line !== line || task.checked === checked) return current;
-    return `${current.slice(0, offset + 1)}${checked ? "x" : " "}${current.slice(offset + 2)}`;
-  }, text);
 
 export const differOnlyInTasks = (a: string, b: string): boolean => {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {
     if (a[i] === b[i]) continue;
-    if (i === 0 || !readTask(a, i - 1) || !readTask(b, i - 1)) return false;
+    if (i === 0 || !isTaskAt(a, i - 1) || !isTaskAt(b, i - 1)) return false;
   }
   return true;
 };

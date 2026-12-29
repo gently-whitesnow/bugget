@@ -11,15 +11,15 @@ import {
   getBugStepElementId,
   useCopyEntityAnchorLink,
 } from "@/pages/Report/lib";
-import { useTaskToggles } from "@/pages/Report/lib/useTaskToggles";
+import { usePendingText } from "@/pages/Report/lib/usePendingText";
 import { getHighlightClasses } from "@/pages/Report/ui/components/Bug/utils";
 
 import {
   createBugStepAttachmentFx,
   deleteBugStepAttachmentFx,
   renameBugStepAttachmentFx,
-  stepTaskQueue,
-  type StepTaskTarget,
+  patchBugStepEvent,
+  stepSaveQueue,
 } from "@/pages/Report/model-bug-step";
 import { BugStep } from "@/entities/report";
 import { AttachmentTypes, bugStepMaxLength } from "@/shared/config";
@@ -62,15 +62,16 @@ const BugStepItem = ({
   const renameAttachment = useUnit(renameBugStepAttachmentFx);
   const currentUser = useUnit($authUserStore);
 
-  const taskTarget = useMemo(
-    (): StepTaskTarget | null =>
-      disabled || !reportId ? null : { reportId, bugId, stepId: step.id },
-    [disabled, reportId, bugId, step.id]
-  );
-  const { displayText, onToggleTask } = useTaskToggles(
-    stepTaskQueue,
-    step.text,
-    taskTarget
+  const patchStep = useUnit(patchBugStepEvent);
+
+  const displayText = usePendingText(stepSaveQueue, step.id, "text", step.text);
+  const handleToggleTask = useMemo(
+    () =>
+      disabled || !reportId
+        ? undefined
+        : (text: string) =>
+            patchStep({ reportId, bugId, stepId: step.id, text }),
+    [disabled, reportId, bugId, step.id, patchStep]
   );
 
   const { handlePaste } = usePasteFile({
@@ -198,7 +199,7 @@ const BugStepItem = ({
             <div className="">
               <MarkdownText
                 text={displayText}
-                onToggleTask={onToggleTask}
+                onToggleTask={handleToggleTask}
                 className="text-base-content text-sm leading-none"
               />
             </div>

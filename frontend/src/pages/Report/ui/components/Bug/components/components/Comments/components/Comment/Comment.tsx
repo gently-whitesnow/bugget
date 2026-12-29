@@ -9,8 +9,7 @@ import {
 } from "@/shared/lib";
 import { $authUserStore } from "@/entities/user";
 import {
-  commentTaskQueue,
-  type CommentTaskTarget,
+  commentSaveQueue,
   deleteCommentEvent,
   updateCommentEvent,
   createCommentAttachmentFx,
@@ -33,7 +32,7 @@ import {
   getCommentElementId,
   useCopyEntityAnchorLink,
 } from "@/pages/Report/lib";
-import { useTaskToggles } from "@/pages/Report/lib/useTaskToggles";
+import { usePendingText } from "@/pages/Report/lib/usePendingText";
 
 type Props = {
   reportId: string;
@@ -76,15 +75,14 @@ const Comment = memo((props: Props) => {
 
   const [isEditing, setIsEditing] = useState(false);
 
-  const taskTarget = useMemo(
-    (): CommentTaskTarget | null =>
-      isMyComment ? { reportId, bugId, commentId: id } : null,
-    [isMyComment, reportId, bugId, id]
-  );
-  const { displayText, onToggleTask } = useTaskToggles(
-    commentTaskQueue,
-    text,
-    taskTarget
+  const displayText = usePendingText(commentSaveQueue, id, "text", text);
+  const handleToggleTask = useMemo(
+    () =>
+      isMyComment
+        ? (next: string) =>
+            updateComment({ reportId, bugId, commentId: id, text: next })
+        : undefined,
+    [isMyComment, reportId, bugId, id, updateComment]
   );
 
   const handleUpdate = (newText: string) => {
@@ -217,7 +215,7 @@ const Comment = memo((props: Props) => {
           ) : (
             <MarkdownText
               text={displayText}
-              onToggleTask={onToggleTask}
+              onToggleTask={handleToggleTask}
               className="text-base-content text-sm"
             />
           )}

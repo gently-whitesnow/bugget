@@ -9,14 +9,13 @@ import {
 } from "@codemirror/view";
 import { isApplePlatform } from "@/shared/lib/keyboard";
 import {
-  createTaskToggle,
   differOnlyInTasks,
   linkFromPaste,
   normalizeLineBreaks,
   resolveMarkdownKey,
+  toggleTaskAt,
   toSourceOffset,
   type SubmitMode,
-  type TaskToggle,
 } from "@/shared/lib/markdownEditing";
 import { markdownDecorations } from "./markdownDecorations";
 import { markdownLanguage } from "./markdownLanguage";
@@ -42,8 +41,8 @@ type Props = {
   onFocus?: () => void;
   /** Вставка файлов и cURL: владелец решает, что делать с содержимым буфера. */
   onPaste?: (event: ClipboardEvent) => void;
-  /** Клик по чекбоксу вне правки. Без колбека чекбоксы только показывают состояние. */
-  onToggleTask?: (toggle: TaskToggle) => void;
+  /** Текст с новой отметкой, поставленной вне правки. Без колбека её там не поставить. */
+  onToggleTask?: (text: string) => void;
   actions?: Actions;
 };
 
@@ -90,20 +89,20 @@ const MarkdownEditor = ({
     const isDraft = view.state.doc.toString() !== normalizeLineBreaks(saved);
 
     if (!view.hasFocus && !isDraft) {
-      const toggle = createTaskToggle(saved, toSourceOffset(saved, offset));
-      if (toggle) notify?.(toggle);
+      const next = toggleTaskAt(saved, toSourceOffset(saved, offset));
+      if (next !== null) notify?.(next);
       return;
     }
 
     // Текст правят или прошлая правка ещё не сохранена: отметка — часть черновика,
     // иначе она записалась бы поверх него.
-    const toggle = createTaskToggle(view.state.doc.toString(), offset);
-    if (!toggle) return;
+    const next = toggleTaskAt(view.state.doc.toString(), offset);
+    if (next === null) return;
     view.dispatch({
       changes: {
         from: offset + 1,
         to: offset + 2,
-        insert: toggle.checked ? "x" : " ",
+        insert: next[offset + 1],
       },
     });
     if (!view.hasFocus) save?.(view.state.doc.toString());

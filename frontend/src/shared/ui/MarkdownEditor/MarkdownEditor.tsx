@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { history, historyKeymap } from "@codemirror/commands";
-import { EditorState, type Extension } from "@codemirror/state";
+import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import {
   EditorView,
   keymap,
@@ -9,14 +9,19 @@ import {
 } from "@codemirror/view";
 import { isApplePlatform } from "@/shared/lib/keyboard";
 import {
+  differOnlyInTasks,
   linkFromPaste,
+  normalizeLineBreaks,
   resolveMarkdownKey,
+  toggleTaskAt,
+  toSourceOffset,
   type SubmitMode,
 } from "@/shared/lib/markdownEditing";
 import { markdownDecorations } from "./markdownDecorations";
 import { markdownLanguage } from "./markdownLanguage";
 import { openLinkOnClick } from "./openLinkOnClick";
 import { markdownLook } from "./markdownTheme";
+import { tasksInteractive, toggleTaskOnClick } from "./toggleTaskOnClick";
 
 type Actions = {
   onSubmit?: (value: string) => void;
@@ -36,6 +41,8 @@ type Props = {
   onFocus?: () => void;
   /** Вставка файлов и cURL: владелец решает, что делать с содержимым буфера. */
   onPaste?: (event: ClipboardEvent) => void;
+  /** Текст с новой отметкой, поставленной вне правки. Без колбека её там не поставить. */
+  onToggleTask?: (text: string) => void;
   actions?: Actions;
 };
 
@@ -53,16 +60,53 @@ const MarkdownEditor = ({
   onBlur,
   onFocus,
   onPaste,
+  onToggleTask,
   actions = {},
 }: Props) => {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   // Обработчики читаем из ref: пересоздавать редактор на каждый рендер нельзя.
-  const handlersRef = useRef({ onInput, onBlur, onFocus, onPaste, actions });
-  handlersRef.current = { onInput, onBlur, onFocus, onPaste, actions };
+  const handlers = {
+    onInput,
+    onBlur,
+    onFocus,
+    onPaste,
+    onToggleTask,
+    actions,
+  };
+  const handlersRef = useRef(handlers);
+  handlersRef.current = handlers;
   // Esc возвращает последний сохранённый текст, поэтому держим его отдельно от документа.
   const savedRef = useRef(value);
   savedRef.current = value;
+  const previousValueRef = useRef(value);
+  const interactiveRef = useRef(new Compartment());
+  const canToggleTasks = Boolean(onToggleTask);
+
+  const toggleTask = (view: EditorView, offset: number) => {
+    const { onToggleTask: notify, onBlur: save } = handlersRef.current;
+    const saved = savedRef.current;
+    const isDraft = view.state.doc.toString() !== normalizeLineBreaks(saved);
+
+    if (!view.hasFocus && !isDraft) {
+      const next = toggleTaskAt(saved, toSourceOffset(saved, offset));
+      if (next !== null) notify?.(next);
+      return;
+    }
+
+    // Текст правят или прошлая правка ещё не сохранена: отметка — часть черновика,
+    // иначе она записалась бы поверх него.
+    const next = toggleTaskAt(view.state.doc.toString(), offset);
+    if (next === null) return;
+    view.dispatch({
+      changes: {
+        from: offset + 1,
+        to: offset + 2,
+        insert: next[offset + 1],
+      },
+    });
+    if (!view.hasFocus) save?.(view.state.doc.toString());
+  };
 
   useLayoutEffect(() => {
     const host = hostRef.current;
@@ -79,6 +123,8 @@ const MarkdownEditor = ({
       markdownLanguage,
       markdownDecorations,
       openLinkOnClick,
+      interactiveRef.current.of(tasksInteractive.of(canToggleTasks)),
+      toggleTaskOnClick(toggleTask),
       EditorView.lineWrapping,
       cmPlaceholder(placeholder),
       markdownLook,
@@ -188,11 +234,40 @@ const MarkdownEditor = ({
   }, []);
 
   useEffect(() => {
-    const view = viewRef.current;
-    if (!view || view.state.doc.toString() === value) return;
-    view.dispatch({
-      changes: { from: 0, to: view.state.doc.length, insert: value },
+    viewRef.current?.dispatch({
+      effects: interactiveRef.current.reconfigure(
+        tasksInteractive.of(canToggleTasks)
+      ),
     });
+  }, [canToggleTasks]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    const previous = normalizeLineBreaks(previousValueRef.current);
+    previousValueRef.current = value;
+    const next = normalizeLineBreaks(value);
+    if (!view) return;
+    const current = view.state.doc.toString();
+    if (current === next) return;
+
+    if (!differOnlyInTasks(previous, next)) {
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: next },
+      });
+      return;
+    }
+
+    // Отметка или её откат не повод терять черновик, набранный тем временем.
+    // Крайние пробелы черновиком не считаем: при сохранении их обрезают.
+    if (current.trim() !== previous.trim()) return;
+    const shift = current.search(/\S/) - previous.search(/\S/);
+    // Меняем только отметки: замена всего текста пересоздала бы чекбокс под фокусом.
+    const changes = [];
+    for (let i = 0; i < next.length; i++) {
+      if (previous[i] !== next[i])
+        changes.push({ from: i + shift, to: i + shift + 1, insert: next[i] });
+    }
+    view.dispatch({ changes });
   }, [value]);
 
   useEffect(() => {

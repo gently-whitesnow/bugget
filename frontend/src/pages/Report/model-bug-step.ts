@@ -4,6 +4,7 @@ import {
   withoutAttachment,
   withRenamedAttachment,
 } from "./model-owner-attachments";
+import { createSaveQueue } from "./model-save-queue";
 
 import {
   createBugStep,
@@ -92,6 +93,16 @@ export const patchBugStepFx = createEffect<
   BugStep
 >(async ({ reportId, bugId, stepId, payload }) => {
   return await patchBugStep(reportId, bugId, stepId, payload);
+});
+
+sample({
+  clock: patchBugStepFx.fail,
+  fn: () => ({
+    title: "Не удалось обновить шаг",
+    message: notificationMessages.errorRetry,
+    options: { dedupeKey: "report-bug-step-update-failed" },
+  }),
+  target: notifyErrorRequested,
 });
 
 export const deleteBugStepFx = createEffect<
@@ -409,17 +420,6 @@ sample({
 });
 
 sample({
-  clock: patchBugStepEvent,
-  fn: ({ reportId, bugId, stepId, text }) => ({
-    reportId,
-    bugId,
-    stepId,
-    payload: { text },
-  }),
-  target: patchBugStepFx,
-});
-
-sample({
   clock: deleteBugStepEvent,
   target: deleteBugStepFx,
 });
@@ -427,4 +427,27 @@ sample({
 sample({
   clock: updateBugStepsOrderEvent,
   target: updateBugStepsOrderFx,
+});
+
+export const stepSaveQueue = createSaveQueue({
+  saveFx: patchBugStepFx,
+  getRecordId: ({ stepId }) => stepId,
+  getFields: ({ payload }) => payload,
+});
+
+sample({
+  clock: patchBugStepEvent,
+  fn: ({ reportId, bugId, stepId, text }) => ({
+    reportId,
+    bugId,
+    stepId,
+    payload: { text },
+  }),
+  target: stepSaveQueue.save,
+});
+
+sample({
+  clock: deleteBugStepFx.doneData,
+  fn: ({ stepId }) => stepId,
+  target: stepSaveQueue.drop,
 });

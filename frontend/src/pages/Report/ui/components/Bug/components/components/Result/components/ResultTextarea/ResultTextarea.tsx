@@ -11,6 +11,7 @@ type Props = {
   onPaste?: (event: ClipboardEvent) => void;
   onAttachFile?: () => void;
   onEditingChange?: (isEditing: boolean) => void;
+  onToggleTask?: (text: string) => void;
 };
 
 const boxClassName =
@@ -30,6 +31,7 @@ const ResultTextarea = ({
   onPaste,
   onAttachFile,
   onEditingChange,
+  onToggleTask,
 }: Props) => (
   <MarkdownEditor
     value={value}
@@ -38,6 +40,7 @@ const ResultTextarea = ({
     maxLength={maxLength}
     onInput={onInput}
     onPaste={onPaste}
+    onToggleTask={onToggleTask}
     onFocus={() => onEditingChange?.(true)}
     onBlur={(next) => {
       onEditingChange?.(false);

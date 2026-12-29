@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNotifications } from "@/shared/model";
+import { headerHeight } from "@/shared/config";
 import { ToastNotificationItem } from "./components/ToastNotificationItem";
 
 type TimerEntry = {
@@ -9,7 +10,8 @@ type TimerEntry = {
   signature: string;
 };
 
-const exitAnimationMs = 180;
+/** Столько схлопывается место уведомления, см. ToastNotificationItem.css. */
+const exitAnimationMs = 200;
 
 export const NotificationToaster = () => {
   const { notifications, dismiss } = useNotifications();
@@ -83,7 +85,7 @@ export const NotificationToaster = () => {
 
   const pauseTimer = useCallback((id: string) => {
     const entry = timerMapRef.current.get(id);
-    if (!entry) {
+    if (!entry || entry.timeoutId === 0) {
       return;
     }
 
@@ -209,8 +211,8 @@ export const NotificationToaster = () => {
             key={notification.id}
             notification={notification}
             isClosing={isClosing}
-            onMouseEnter={() => pauseTimer(notification.id)}
-            onMouseLeave={() => resumeTimer(notification.id)}
+            onPause={() => pauseTimer(notification.id)}
+            onResume={() => resumeTimer(notification.id)}
             onClose={() => startClose(notification.id)}
           />
         );
@@ -223,7 +225,10 @@ export const NotificationToaster = () => {
   }
 
   return (
-    <div className="toast toast-bottom toast-end bottom-2 z-[120] gap-2 max-w-md pointer-events-none">
+    <div
+      className="toast-stack pointer-events-none fixed right-0 bottom-0 z-[120] w-98 max-w-full overflow-y-auto overscroll-contain px-4 pb-4"
+      style={{ maxHeight: `calc(100dvh - ${headerHeight})` }}
+    >
       {renderedNotifications}
     </div>
   );

@@ -1,4 +1,5 @@
 import { createEffect, createEvent, sample } from "effector";
+import { createSaveQueue } from "./model-save-queue";
 
 import { createBug, updateBug } from "@/entities/report";
 import type {
@@ -115,12 +116,11 @@ sample({
   target: createBugFx,
 });
 
-sample({
-  clock: updateBugDataEvent,
-  fn: ({ bugId, reportId, data }) => ({
-    reportId,
-    bugId,
-    data,
-  }),
-  target: updateBugFx,
+/** Очередь на баг, а не на поле: ответ сервера приносит все поля вместе. */
+export const bugSaveQueue = createSaveQueue({
+  saveFx: updateBugFx,
+  getRecordId: ({ bugId }) => bugId,
+  getFields: ({ data }) => data,
 });
+
+sample({ clock: updateBugDataEvent, target: bugSaveQueue.save });

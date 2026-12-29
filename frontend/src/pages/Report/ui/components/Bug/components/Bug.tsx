@@ -12,7 +12,8 @@ import {
   uploadAttachmentFx,
   $attachmentsData,
 } from "../../../../model-attachment";
-import { updateBugDataEvent } from "@/pages/Report/model-bug";
+import { bugSaveQueue, updateBugDataEvent } from "@/pages/Report/model-bug";
+import { differOnlyInTasks } from "@/shared/lib/markdownEditing";
 import { $reportIdStore } from "@/entities/report";
 import {
   $focusedBugClientId,
@@ -34,6 +35,21 @@ import BugSteps from "./components/BugSteps/BugSteps";
 
 import "./Bug.css";
 
+/**
+ * Из несохранённого показываем только отметки: правку текста держит сам редактор, и при
+ * ошибке черновик должен остаться в нём. Правка может стоять в очереди после отметки.
+ */
+const useResultText = (bugId: number, field: ResultFieldTypes, saved: string) =>
+  useStoreMap({
+    store: bugSaveQueue.$queue,
+    keys: [bugId, field, saved] as const,
+    fn: (queue, [id, name, text]) =>
+      (queue[id] ?? [])
+        .map(({ data }) => data[name] ?? text)
+        .filter((pending) => differOnlyInTasks(text, pending))
+        .at(-1) ?? text,
+  });
+
 type Props = {
   bug: BugClientEntity;
   totalBugsCount: number;
@@ -51,6 +67,16 @@ const Bug = ({ bug, totalBugsCount }: Props) => {
     deleteAttachmentEvent,
     renameAttachmentFx,
   });
+  const receive = useResultText(
+    bug.id,
+    BugResultTypes.RECEIVE,
+    (bug.isLocalOnly ? newBug?.receive : bug.receive) || ""
+  );
+  const expect = useResultText(
+    bug.id,
+    BugResultTypes.EXPECT,
+    (bug.isLocalOnly ? newBug?.expect : bug.expect) || ""
+  );
   const statusMeta = bugStatusMap[bug.status];
 
   const allAttachments = useStoreMap({
@@ -98,6 +124,12 @@ const Bug = ({ bug, totalBugsCount }: Props) => {
     }
     updateBugFields(bug.id, data);
   };
+
+  // У ещё не созданного бага сохранять отметку некуда.
+  const handleToggleTask = (field: ResultFieldTypes) =>
+    bug.isLocalOnly
+      ? undefined
+      : (text: string) => updateBugFields(bug.id, { [field]: text });
 
   const handleReceiveBlur = (value: string) => {
     if (bug.isLocalOnly) {
@@ -178,7 +210,8 @@ const Bug = ({ bug, totalBugsCount }: Props) => {
 
       <Result
         title="фактический результат"
-        value={bug.isLocalOnly ? newBug?.receive || "" : bug.receive || ""}
+        value={receive}
+        onToggleTask={handleToggleTask(BugResultTypes.RECEIVE)}
         onBlur={handleReceiveBlur}
         colorType="error"
         autoFocus={bug.clientId === focusedClientId}
@@ -195,7 +228,8 @@ const Bug = ({ bug, totalBugsCount }: Props) => {
 
       <Result
         title="ожидаемый результат"
-        value={bug.isLocalOnly ? newBug?.expect || "" : bug.expect || ""}
+        value={expect}
+        onToggleTask={handleToggleTask(BugResultTypes.EXPECT)}
         onBlur={handleExpectBlur}
         colorType="success"
         autoFocus={false}

@@ -55,8 +55,10 @@ const fieldLook = EditorView.theme({
   // её client rect, и внешний отступ он не видит. С margin клик попадает мимо строки.
   ".cm-line.cm-md-heading": { paddingTop: "0.75em" },
   ".cm-line.cm-md-heading:first-child": { paddingTop: "0" },
-  // Строка 24px: зоны нажатия чекбоксов в соседних пунктах не накладываются.
-  ".cm-line.cm-md-task": { paddingBlock: "2px" },
+  // Строка 24px: зоны нажатия чекбоксов в соседних пунктах не накладываются. Чекбокс стоит
+  // на 1px ниже середины строки, отсюда разные отступы. Вылезшая вниз зона дала бы полю
+  // полосу прокрутки, поэтому остаток на других шрифтах обрезаем.
+  ".cm-line.cm-md-task": { paddingBlock: "1px 3px", overflowY: "clip" },
   ".cm-line.cm-md-quote": {
     borderLeft:
       "2px solid color-mix(in oklab, var(--color-base-content) 20%, transparent)",

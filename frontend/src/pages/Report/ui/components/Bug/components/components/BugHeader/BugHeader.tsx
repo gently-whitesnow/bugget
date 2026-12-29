@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { ru } from "date-fns/locale";
-import { Trash2, Link as LinkIcon } from "lucide-react";
+import { Check, Trash2, Link as LinkIcon } from "lucide-react";
 
 import { useUnit } from "effector-react";
 import { BugStatuses, CreatorTypes } from "@/shared/config";
@@ -86,10 +86,14 @@ const BugHeader = ({
   const titleTextClassName = "col-start-1 row-start-1 text-lg font-bold";
   const inputClassName = `${titleTextClassName} w-0 min-w-full min-h-[28px] bg-transparent border-none outline-none focus:outline-none focus:ring-0`;
 
-  const handleCopyBugLink = useCopyAnchorLink({
+  const { copyLink: handleCopyBugLink, isCopied } = useCopyAnchorLink({
     anchorHref: getBugAnchorHref(bug.id),
     errorLogLabel: "Не удалось скопировать ссылку на баг",
   });
+
+  const copyLinkLabel = isCopied
+    ? "Ссылка скопирована"
+    : "Скопировать ссылку на баг";
 
   return (
     <div className="bug-card-actions mb-1">
@@ -121,10 +125,15 @@ const BugHeader = ({
               href={getBugAnchorHref(bug.id)}
               onClick={handleCopyBugLink}
               className="icon-action"
-              title="Скопировать ссылку на баг"
-              aria-label="Скопировать ссылку на баг"
+              title={copyLinkLabel}
+              aria-label={copyLinkLabel}
             >
-              <LinkIcon className="w-4 h-4" />
+              <span className="copied-swap" data-copied={isCopied}>
+                <span>
+                  <LinkIcon className="w-4 h-4" />
+                </span>
+                <Check className="w-4 h-4 text-success-ink" />
+              </span>
             </a>
           )}
         </div>

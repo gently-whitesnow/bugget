@@ -1,5 +1,5 @@
 import { useState, DragEvent, useMemo } from "react";
-import { GripVertical, Link, Pencil, Trash2 } from "lucide-react";
+import { Check, GripVertical, Link, Pencil, Trash2 } from "lucide-react";
 import { useUnit } from "effector-react";
 import ActionDropdown, { ActionItem } from "@/shared/ui/ActionDropdown";
 
@@ -133,7 +133,7 @@ const BugStepItem = ({
     });
   };
 
-  const handleCopyStepLink = useCopyEntityAnchorLink({
+  const { copyLink: handleCopyStepLink, isCopied } = useCopyEntityAnchorLink({
     parentId: bugId,
     entityId: step.id,
     getAnchorHref: getBugStepAnchorHref,
@@ -176,11 +176,23 @@ const BugStepItem = ({
       <button
         type="button"
         onClick={handleCopyStepLink}
-        className="group w-8 h-8 rounded-full border border-base-300 bg-base-200 flex items-center justify-center text-sm font-medium text-base-content/70 cursor-pointer hover:bg-primary/10 hover:border-primary hover:text-primary transition-colors"
-        title="Скопировать ссылку на шаг"
+        className="group w-8 h-8 rounded-full border border-base-300 bg-base-200 flex items-center justify-center text-sm font-medium text-base-content/70 cursor-pointer transition-colors hover:border-base-content/30 hover:text-base-content focus-visible:text-base-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        title={isCopied ? "Ссылка скопирована" : "Скопировать ссылку на шаг"}
+        aria-label={
+          isCopied
+            ? "Ссылка скопирована"
+            : `Скопировать ссылку на шаг ${index + 1}`
+        }
       >
-        <span className="group-hover:hidden">{index + 1}</span>
-        <Link className="w-4 h-4 hidden group-hover:block" />
+        <span className="copied-swap" data-copied={isCopied}>
+          <span>
+            <span className="group-hover:hidden group-focus-visible:hidden">
+              {index + 1}
+            </span>
+            <Link className="w-4 h-4 hidden group-hover:block group-focus-visible:block" />
+          </span>
+          <Check className="w-4 h-4 text-success-ink" />
+        </span>
       </button>
 
       <div className="flex-1">

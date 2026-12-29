@@ -175,6 +175,7 @@ const ActionDropdown = ({
         type="button"
         className={`${triggerClassName} list-none cursor-pointer`}
         onClick={toggleMenu}
+        aria-label="Действия"
         aria-haspopup="menu"
         aria-expanded={isOpen}
       >

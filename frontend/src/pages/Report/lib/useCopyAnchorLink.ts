@@ -1,7 +1,9 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useUnit } from "effector-react";
 import { notifyErrorRequested, notifySuccessRequested } from "@/shared/model";
 import { copyToClipboard } from "@/shared/lib/clipboard";
+
+const copiedStateMs = 2000;
 
 type Params = {
   anchorHref: string;
@@ -19,12 +21,23 @@ export const useCopyAnchorLink = ({
   const notifySuccess = useUnit(notifySuccessRequested);
   const notifyError = useUnit(notifyErrorRequested);
 
-  return useCallback(async () => {
+  const [isCopied, setIsCopied] = useState(false);
+  const resetTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(resetTimerRef.current), []);
+
+  const copyLink = useCallback(async () => {
     const anchorLink = new URL(anchorHref, window.location.href).href;
 
     try {
       await copyToClipboard(anchorLink);
       notifySuccess({ title: successTitle });
+      setIsCopied(true);
+      window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = window.setTimeout(
+        () => setIsCopied(false),
+        copiedStateMs
+      );
     } catch (error) {
       console.error(`${errorLogLabel}:`, error);
       notifyError({ title: errorTitle });
@@ -37,4 +50,6 @@ export const useCopyAnchorLink = ({
     notifySuccess,
     successTitle,
   ]);
+
+  return { copyLink, isCopied };
 };

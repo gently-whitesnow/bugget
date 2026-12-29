@@ -324,15 +324,37 @@
     }
   }
 
+  /* Кольцо без прозрачности: на 45%, как у .btn, контраст ниже 3:1. */
   .icon-action:focus-visible {
-    outline: 2px solid
-      color-mix(in oklab, var(--color-primary) 45%, transparent);
+    outline: 2px solid var(--color-primary);
     outline-offset: -2px;
   }
 
   .icon-action:disabled {
     cursor: not-allowed;
     color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+  }
+
+  /* Содержимое кнопки и галочка «скопировано» лежат друг на друге. Длительность
+     задаёт состояние, в которое слой переходит: приходит за 200ms, уходит за 100ms. */
+  .copied-swap {
+    display: grid;
+    place-items: center;
+  }
+
+  .copied-swap > * {
+    grid-area: 1 / 1;
+    transition:
+      opacity 0.2s cubic-bezier(0, 0, 0.2, 1),
+      scale 0.2s cubic-bezier(0, 0, 0.2, 1);
+  }
+
+  .copied-swap[data-copied="true"] > :first-child,
+  .copied-swap[data-copied="false"] > :last-child {
+    opacity: 0;
+    scale: 0.5;
+    transition-duration: 0.1s;
+    transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
   }
 
   /* Наведение и нажатие подмешивают base-content: в светлой теме он тёмный и

@@ -4,6 +4,7 @@ import {
   withoutAttachment,
   withRenamedAttachment,
 } from "./model-owner-attachments";
+import { createSaveQueue } from "./model-save-queue";
 import {
   createComment,
   updateComment,
@@ -443,11 +444,20 @@ sample({
 });
 
 sample({
-  clock: updateCommentEvent,
-  target: updateCommentFx,
-});
-
-sample({
   clock: deleteCommentEvent,
   target: deleteCommentFx,
+});
+
+export const commentSaveQueue = createSaveQueue({
+  saveFx: updateCommentFx,
+  getRecordId: ({ commentId }) => commentId,
+  getFields: ({ text }) => ({ text }),
+});
+
+sample({ clock: updateCommentEvent, target: commentSaveQueue.save });
+
+sample({
+  clock: deleteCommentFx.done,
+  fn: ({ params }) => params.commentId,
+  target: commentSaveQueue.drop,
 });

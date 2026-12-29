@@ -1,4 +1,5 @@
 import { syntaxTree } from "@codemirror/language";
+import type { EditorState } from "@codemirror/state";
 import {
   Decoration,
   ViewPlugin,
@@ -7,6 +8,7 @@ import {
   type EditorView,
   type ViewUpdate,
 } from "@codemirror/view";
+import { tasksInteractive } from "./toggleTaskOnClick";
 
 /** Маркеры списка сюда не входят: без них строка теряет смысл. */
 const markerNodes = new Set([
@@ -29,26 +31,62 @@ const lineClasses: Record<string, string> = {
   Blockquote: "cm-md-quote",
 };
 
+type SyntaxNode = ReturnType<typeof syntaxTree>["topNode"];
+
 class CheckboxWidget extends WidgetType {
-  constructor(private readonly checked: boolean) {
+  constructor(
+    private readonly checked: boolean,
+    private readonly label: string,
+    private readonly interactive: boolean
+  ) {
     super();
   }
 
   eq(other: CheckboxWidget) {
-    return other.checked === this.checked;
+    return (
+      other.checked === this.checked &&
+      other.label === this.label &&
+      other.interactive === this.interactive
+    );
   }
 
   toDOM() {
     const box = document.createElement("input");
     box.type = "checkbox";
-    box.checked = this.checked;
-    box.disabled = true;
-    box.className = "checkbox checkbox-xs checkbox-readonly align-text-bottom";
+    this.updateDOM(box);
     return box;
+  }
+
+  // Элемент переиспользуем: на новом фокус после переключения терялся бы.
+  updateDOM(dom: HTMLElement) {
+    const box = dom as HTMLInputElement;
+    box.checked = this.checked;
+    box.disabled = !this.interactive;
+    box.setAttribute("aria-label", this.label);
+    box.className = `checkbox checkbox-xs align-text-bottom ${
+      this.interactive ? "checkbox-inline" : "checkbox-readonly"
+    }`;
+    return true;
   }
 }
 
+/** Подпись чекбокса — текст пункта без служебных символов разметки. */
+const taskLabel = (state: EditorState, marker: SyntaxNode): string => {
+  const task = marker.parent;
+  if (!task) return "";
+  let label = "";
+  let position = marker.to;
+  task.cursor().iterate((node) => {
+    if (!markerNodes.has(node.name) || node.from < position) return;
+    label += state.doc.sliceString(position, node.from);
+    position = node.to;
+  });
+  label += state.doc.sliceString(position, task.to);
+  return label.replace(/\s+/g, " ").trim() || "Пункт задачи";
+};
+
 const hidden = Decoration.replace({});
+const taskLine = Decoration.line({ class: "cm-md-task" });
 
 /** Адрес кладём в атрибут: клик ловится по самому элементу, без пересчёта координат. */
 const linkMark = (url: string) =>
@@ -60,6 +98,8 @@ const build = (view: EditorView): DecorationSet => {
     add: (from: number, to: number, value: Decoration) =>
       ranges.push({ from, to, value }),
   };
+  // В правке отметка — часть черновика, поэтому доступна и там, где сохранять ещё нечего.
+  const interactive = view.hasFocus || view.state.facet(tasksInteractive);
   // Строка с курсором показывает исходник: иначе правку не навести вслепую.
   const openLines = view.hasFocus
     ? new Set(
@@ -111,11 +151,17 @@ const build = (view: EditorView): DecorationSet => {
 
         if (node.name === "TaskMarker") {
           const mark = view.state.doc.sliceString(node.from, node.to);
+          const line = view.state.doc.lineAt(node.from);
+          builder.add(line.from, line.from, taskLine);
           builder.add(
             node.from,
             node.to,
             Decoration.replace({
-              widget: new CheckboxWidget(mark.toLowerCase().includes("x")),
+              widget: new CheckboxWidget(
+                mark.toLowerCase().includes("x"),
+                taskLabel(view.state, node.node),
+                interactive
+              ),
             })
           );
           return;
@@ -149,7 +195,9 @@ export const markdownDecorations = ViewPlugin.fromClass(
         update.docChanged ||
         update.selectionSet ||
         update.viewportChanged ||
-        update.focusChanged
+        update.focusChanged ||
+        update.startState.facet(tasksInteractive) !==
+          update.state.facet(tasksInteractive)
       ) {
         this.decorations = build(update.view);
       }

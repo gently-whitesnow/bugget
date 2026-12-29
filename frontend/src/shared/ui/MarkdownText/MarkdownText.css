@@ -61,9 +61,20 @@
   margin-inline-start: -1.5em;
 }
 
+/* Сдвиг пункта влево съедает отступ вложенного списка: возвращаем его, и вложенный
+   чекбокс встаёт под текст родителя. */
+.markdown-text li:has(> input[type="checkbox"]) > :where(ul, ol) {
+  padding-inline-start: 3em;
+}
+
 .markdown-text li > input[type="checkbox"] {
   margin-inline-end: 0.5em;
   vertical-align: -0.125em;
+}
+
+/* Строка не ниже зоны нажатия чекбокса: иначе зоны соседних пунктов накладываются. */
+.markdown-text li:has(> .checkbox-inline, > p > .checkbox-inline) {
+  line-height: 1.5rem;
 }
 
 .markdown-text blockquote {

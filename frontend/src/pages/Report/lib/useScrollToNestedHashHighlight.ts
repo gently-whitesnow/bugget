@@ -39,7 +39,7 @@ export const useScrollToNestedHashHighlight = <T>({
   setIsExpanded,
   setHighlightedId,
   scrollContainerRef,
-  scrollDelay = 0,
+  scrollDelay = 100,
   scrollOffset = 2,
 }: Options<T>) => {
   const location = useLocation();

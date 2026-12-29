@@ -15,9 +15,11 @@ export const buildItemIdSet = <T>(
 };
 
 const minScrollMs = 400;
-const maxScrollMs = 900;
+const maxScrollMs = 1200;
+/** Долгий кадр при загрузке не должен превращаться в скачок. */
+const maxFrameMs = 34;
 /** Дальше этого числа экранов страница сначала переносится ближе к цели. */
-const maxAnimatedScreens = 1.25;
+const maxAnimatedScreens = 2.5;
 const userScrollEvents = ["wheel", "touchstart", "pointerdown", "keydown"];
 
 /**
@@ -50,12 +52,14 @@ export const glideToElement = (
     container.scrollTop += fullDistance - Math.sign(fullDistance) * maxDistance;
   }
 
-  const startTop = container.scrollTop;
+  let top = container.scrollTop;
   const duration = Math.min(
-    Math.max(Math.abs(getTargetTop() - startTop), minScrollMs),
+    Math.max(Math.abs(getTargetTop() - top), minScrollMs),
     maxScrollMs
   );
-  let startTime: number | undefined;
+  let elapsed = 0;
+  let eased = 0;
+  let previousTime: number | undefined;
   let frameId = 0;
 
   const stop = () => {
@@ -64,11 +68,17 @@ export const glideToElement = (
   };
 
   const step = (now: number) => {
-    startTime ??= now;
-    const progress = Math.min((now - startTime) / duration, 1);
-    const eased = (1 - Math.cos(Math.PI * progress)) / 2;
-    // Цель пересчитывается каждый кадр: по пути прячется шапка, и всё сдвигается.
-    container.scrollTop = startTop + (getTargetTop() - startTop) * eased;
+    elapsed += Math.min(now - (previousTime ?? now), maxFrameMs);
+    previousTime = now;
+
+    const progress = Math.min(elapsed / duration, 1);
+    const nextEased = (1 - Math.cos(Math.PI * progress)) / 2;
+    // Доля оставшегося пути, а не всего: по пути прячется шапка, и сдвиг цели
+    // расходится на оставшиеся кадры без запинки.
+    const share = progress < 1 ? (nextEased - eased) / (1 - eased) : 1;
+    top += (getTargetTop() - top) * share;
+    eased = nextEased;
+    container.scrollTop = top;
 
     if (progress < 1) {
       frameId = requestAnimationFrame(step);

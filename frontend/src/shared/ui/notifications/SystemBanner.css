@@ -1,0 +1,20 @@
+/* visibility переключается после скрытия, чтобы уехавший чип не ловил клики и фокус. */
+.system-status {
+  opacity: 0;
+  transform: translateY(-0.5rem);
+  visibility: hidden;
+  transition:
+    opacity 130ms cubic-bezier(0.4, 0, 1, 1),
+    transform 130ms cubic-bezier(0.4, 0, 1, 1),
+    visibility 0s linear 130ms;
+}
+
+.system-status[data-visible="true"] {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition:
+    opacity 200ms cubic-bezier(0, 0, 0.2, 1),
+    transform 200ms cubic-bezier(0, 0, 0.2, 1),
+    visibility 0s;
+}

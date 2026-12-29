@@ -7,7 +7,7 @@ vi.mock("@/shared/api", () => ({
 }));
 
 import { startSocketLifecycle } from "./lifecycle";
-import { longSleepDetected, appWokeUp } from "./model";
+import { longSleepDetected, appWokeUp, networkStatusChecked } from "./model";
 
 const watchdogIntervalMs = 20_000;
 
@@ -64,6 +64,20 @@ describe("socket lifecycle watchdog", () => {
 
     expect(longSleep).not.toHaveBeenCalled();
     unwatch();
+  });
+});
+
+describe("socket lifecycle network", () => {
+  it("checks the network status once subscribed", () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const checked = vi.fn();
+    const unwatch = networkStatusChecked.watch(checked);
+
+    stopLifecycle = startSocketLifecycle();
+
+    expect(checked).toHaveBeenCalledExactlyOnceWith(false);
+    unwatch();
+    vi.restoreAllMocks();
   });
 });
 

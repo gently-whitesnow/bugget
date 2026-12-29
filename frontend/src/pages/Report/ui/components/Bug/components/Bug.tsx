@@ -53,9 +53,10 @@ const useResultText = (bugId: number, field: ResultFieldTypes, saved: string) =>
 type Props = {
   bug: BugClientEntity;
   totalBugsCount: number;
+  isHighlighted?: boolean;
 };
 
-const Bug = ({ bug, totalBugsCount }: Props) => {
+const Bug = ({ bug, totalBugsCount, isHighlighted = false }: Props) => {
   const reportId = useUnit($reportIdStore);
   const newBug = useUnit($newBugStore);
   const focusedClientId = useUnit($focusedBugClientId);
@@ -199,7 +200,7 @@ const Bug = ({ bug, totalBugsCount }: Props) => {
   return (
     <div
       id={bug.isLocalOnly ? undefined : getBugElementId(bug.id)}
-      className={`bug-card card mb-4 grid grid-cols-1 gap-4 border border-base-300 bg-base-100 p-4 shadow-lg ${statusMeta.borderColor}`}
+      className={`bug-card card mb-4 grid grid-cols-1 gap-4 border border-base-300 bg-base-100 p-4 shadow-lg transition-[border-color,box-shadow] duration-300 ${statusMeta.borderColor} ${isHighlighted ? "border-primary/80! ring-2 ring-primary/20" : ""}`}
     >
       <BugHeader
         bug={bug}

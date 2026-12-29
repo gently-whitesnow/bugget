@@ -1,6 +1,13 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router";
-import { buildItemIdSet, parseHashNumbers } from "./hashScrollUtils";
+import { useLayout } from "@/shared/lib";
+import {
+  buildItemIdSet,
+  glideToElement,
+  parseHashNumbers,
+} from "./hashScrollUtils";
+
+const scrollOffset = 16;
 
 type Options<T> = {
   /** Скролл произойдёт, только когда целевой id найден в этом списке. */
@@ -15,7 +22,7 @@ type Options<T> = {
   delay?: number;
 };
 
-/** Однократный скролл к элементу из хэша URL после загрузки данных. */
+/** Однократный скролл к элементу из хэша URL. До первого клика возвращает его id. */
 export const useScrollToHash = <T>({
   items,
   getId,
@@ -24,12 +31,25 @@ export const useScrollToHash = <T>({
   delay = 100,
 }: Options<T>) => {
   const location = useLocation();
+  const { scrollContainerRef } = useLayout();
+  const [highlightedId, setHighlightedId] = useState<number | null>(null);
   const hasScrolledRef = useRef(false);
+  const stopScrollRef = useRef<(() => void) | null>(null);
   const itemIdSet = useMemo(() => buildItemIdSet(items, getId), [getId, items]);
 
   useEffect(() => {
     hasScrolledRef.current = false;
   }, [resetKey]);
+
+  useEffect(() => () => stopScrollRef.current?.(), []);
+
+  useEffect(() => {
+    if (highlightedId === null) return;
+
+    const clearHighlight = () => setHighlightedId(null);
+    document.addEventListener("click", clearHighlight, true);
+    return () => document.removeEventListener("click", clearHighlight, true);
+  }, [highlightedId]);
 
   useEffect(() => {
     const hash = location.hash;
@@ -43,10 +63,13 @@ export const useScrollToHash = <T>({
 
     const scrollToTarget = () => {
       const element = document.getElementById(hash.slice(1));
-      if (!element) return;
+      const container = scrollContainerRef.current;
+      if (!element || !container) return;
 
       hasScrolledRef.current = true;
-      element.scrollIntoView({ behavior: "smooth", block: "start" });
+      setHighlightedId(targetId);
+      stopScrollRef.current?.();
+      stopScrollRef.current = glideToElement(container, element, scrollOffset);
     };
 
     if (delay <= 0) {
@@ -58,5 +81,7 @@ export const useScrollToHash = <T>({
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [delay, hashPattern, itemIdSet, location.hash]);
+  }, [delay, hashPattern, itemIdSet, location.hash, scrollContainerRef]);
+
+  return highlightedId;
 };

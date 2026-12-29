@@ -7,7 +7,11 @@ import {
   useRef,
 } from "react";
 import { useLocation } from "react-router";
-import { buildItemIdSet, parseHashNumbers } from "./hashScrollUtils";
+import {
+  buildItemIdSet,
+  glideToElement,
+  parseHashNumbers,
+} from "./hashScrollUtils";
 
 type Options<T> = {
   parentId: number;
@@ -20,24 +24,6 @@ type Options<T> = {
   scrollContainerRef?: RefObject<HTMLElement | null>;
   scrollDelay?: number;
   scrollOffset?: number;
-};
-
-const getTargetTop = (
-  element: HTMLElement,
-  scrollOffset: number,
-  container: HTMLElement | null
-) => {
-  if (!container) return { container: window, top: 0 };
-  const containerRect = container.getBoundingClientRect();
-  const elementRect = element.getBoundingClientRect();
-
-  return {
-    container,
-    top: Math.max(
-      0,
-      elementRect.top - containerRect.top + container.scrollTop - scrollOffset
-    ),
-  };
 };
 
 /**
@@ -53,11 +39,12 @@ export const useScrollToNestedHashHighlight = <T>({
   setIsExpanded,
   setHighlightedId,
   scrollContainerRef,
-  scrollDelay = 0,
+  scrollDelay = 100,
   scrollOffset = 2,
 }: Options<T>) => {
   const location = useLocation();
   const scrollTimeoutRef = useRef<number | null>(null);
+  const stopScrollRef = useRef<(() => void) | null>(null);
   const clearHighlightListenerRef = useRef<(() => void) | null>(null);
   const handledHashRef = useRef<string | null>(null);
   const itemIdSet = useMemo(
@@ -82,6 +69,7 @@ export const useScrollToNestedHashHighlight = <T>({
   useEffect(() => {
     return () => {
       clearScheduledScroll();
+      stopScrollRef.current?.();
       clearHighlightListener();
     };
   }, []);
@@ -114,12 +102,15 @@ export const useScrollToNestedHashHighlight = <T>({
         return;
       }
 
-      const { container, top } = getTargetTop(
-        element,
-        scrollOffset,
-        scrollContainerRef?.current ?? null
-      );
-      container.scrollTo({ top, behavior: "smooth" });
+      const container = scrollContainerRef?.current;
+      if (container) {
+        stopScrollRef.current?.();
+        stopScrollRef.current = glideToElement(
+          container,
+          element,
+          scrollOffset
+        );
+      }
 
       setHighlightedId(hashItemId);
       handledHashRef.current = hash;

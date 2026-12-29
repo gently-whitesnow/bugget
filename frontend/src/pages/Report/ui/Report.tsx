@@ -148,7 +148,7 @@ const ReportPage = () => {
   }, [reportId, initialReport, allBugs.length, newBug, reportActions]);
 
   // скролл к багу по хэшу в URL (например, #bug-9)
-  useScrollToHash({
+  const highlightedBugId = useScrollToHash({
     items: allBugs,
     getId: (bug) => bug.id,
     hashPattern: bugHashPattern,
@@ -252,7 +252,12 @@ const ReportPage = () => {
               bug.status === bugStatusFilter
           )
           .map((bug) => (
-            <Bug key={bug.clientId} bug={bug} totalBugsCount={allBugs.length} />
+            <Bug
+              key={bug.clientId}
+              bug={bug}
+              totalBugsCount={allBugs.length}
+              isHighlighted={bug.id === highlightedBugId}
+            />
           ))}
         {!allBugs.some((bug) => bug.isLocalOnly) && (
           <button

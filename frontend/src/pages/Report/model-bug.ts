@@ -118,16 +118,6 @@ sample({
   target: createBugFx,
 });
 
-sample({
-  clock: updateBugDataEvent,
-  fn: ({ bugId, reportId, data }) => ({
-    reportId,
-    bugId,
-    data,
-  }),
-  target: updateBugFx,
-});
-
 export type ResultTaskTarget = {
   reportId: string;
   bugId: number;
@@ -139,11 +129,18 @@ export const resultTaskQueue = createTaskQueue({
   $records: $bugsStore,
   saveFx: updateBugFx,
   getRecordId: ({ bugId }: { bugId: number }) => bugId,
-  isSameText: (a: ResultTaskTarget, b: ResultTaskTarget) => a.field === b.field,
-  readText: (state, { bugId, field }) => state[bugId]?.[field],
+  getField: ({ field }: ResultTaskTarget) => field,
+  getFields: ({ data }) => data,
+  readText: (state, { bugId, field }: ResultTaskTarget) =>
+    state[bugId]?.[field],
   toSaveParams: ({ reportId, bugId, field }, text) => ({
     reportId,
     bugId,
     data: { [field]: text },
   }),
+  isDraftInEditor: true,
 });
+
+sample({ clock: updateBugDataEvent, target: resultTaskQueue.saveEdit });
+
+sample({ clock: resultTaskQueue.toggleMissed, target: notifyErrorRequested });

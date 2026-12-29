@@ -4,27 +4,44 @@ import {
   createStore,
   sample,
   type Effect,
+  type Event,
   type EventCallable,
   type Store,
 } from "effector";
 
 import {
   applyTaskToggles,
+  hasTask,
   type TaskToggle,
 } from "@/shared/lib/markdownEditing";
 
-type QueuedToggle<Target> = {
-  target: Target;
-  toggle: TaskToggle;
-  isSent: boolean;
+type ToggleRequest<Target> = { target: Target; toggle: TaskToggle };
+
+type Operation<Target, Params> = { isSent: boolean } & (
+  | ({ kind: "toggle" } & ToggleRequest<Target>)
+  | { kind: "edit"; params: Params }
+);
+
+export type TaskQueue<Target, Params> = {
+  toggleTask: EventCallable<ToggleRequest<Target>>;
+  saveEdit: EventCallable<Params>;
+  dropRecord: EventCallable<number>;
+  /** Пункта на прежнем месте нет — одно событие на пачку отметок. */
+  toggleMissed: Event<ErrorNotice>;
+  /** Ещё не сохранённые отметки и правки — по id записи. */
+  $pending: Store<Record<number, Operation<Target, Params>[]>>;
+  getRecordId: (target: Target) => number;
+  applyPending: (
+    text: string,
+    target: Target,
+    pending: Operation<Target, Params>[]
+  ) => string;
 };
 
-export type TaskQueue<Target> = {
-  toggleTask: EventCallable<{ target: Target; toggle: TaskToggle }>;
-  /** Нажатые, но ещё не сохранённые отметки — по id записи. */
-  $toggles: Store<Record<number, QueuedToggle<Target>[]>>;
-  getRecordId: (target: Target) => number;
-  isSameText: (a: Target, b: Target) => boolean;
+type ErrorNotice = {
+  title: string;
+  message: string;
+  options: { dedupeKey: string };
 };
 
 type Config<
@@ -38,14 +55,19 @@ type Config<
   $records: Store<State>;
   saveFx: Effect<Params, Done, Fail>;
   getRecordId: (record: RecordRef) => number;
-  isSameText?: (a: Target, b: Target) => boolean;
+  getField: (target: Target) => string;
+  getFields: (params: Params) => object;
+  /** `undefined` — записи в сторе нет, `null` — текст пуст. */
   readText: (state: State, target: Target) => string | null | undefined;
   toSaveParams: (target: Target, text: string) => Params;
+  /** Правку показывает сам редактор: при ошибке черновик должен остаться в нём. */
+  isDraftInEditor?: boolean;
 };
 
 /**
- * Очередь отметок для одного вида записей. Модель записи создаёт её сама, поэтому
- * очередь не знает ни о комментариях, ни о шагах, ни о багах.
+ * Очередь сохранений для одного вида записей: по одной записи запросы идут строго друг за
+ * другом, иначе медленный старый запрос затёр бы новый текст. Модель записи создаёт
+ * очередь сама, поэтому та не знает ни о комментариях, ни о шагах, ни о багах.
  */
 export const createTaskQueue = <
   RecordRef,
@@ -58,16 +80,25 @@ export const createTaskQueue = <
   $records,
   saveFx,
   getRecordId,
-  isSameText = () => true,
+  getField,
+  getFields,
   readText,
   toSaveParams,
-}: Config<RecordRef, Target, Params, State, Done, Fail>): TaskQueue<Target> => {
-  const toggleTask = createEvent<{ target: Target; toggle: TaskToggle }>();
-  const batchTaken = createEvent<{ id: number; target: Target }>();
-  const recordIdle = createEvent<number>();
+  isDraftInEditor = false,
+}: Config<RecordRef, Target, Params, State, Done, Fail>): TaskQueue<
+  Target,
+  Params
+> => {
+  type Pending = Operation<Target, Params>;
+  type KnownTexts = Record<number, Record<string, unknown> | undefined>;
 
-  // Считаем сохранения любым путём, в том числе обычной правкой: отметка ждёт их конца,
-  // чтобы лечь на свежий текст, а не затереть его.
+  const toggleTask = createEvent<ToggleRequest<Target>>();
+  const saveEdit = createEvent<Params>();
+  const dropRecord = createEvent<number>();
+  const batchTaken = createEvent<{ id: number; batch: Pending[] }>();
+  const recordIdle = createEvent<number>();
+  const queueDrained = createEvent<number>();
+
   const $activeSaves = createStore<Record<number, number>>({})
     .on(saveFx, (state, params) => {
       const id = getRecordId(params);
@@ -86,66 +117,175 @@ export const createTaskQueue = <
     target: recordIdle,
   });
 
-  const $toggles = createStore<Record<number, QueuedToggle<Target>[]>>({})
-    .on(toggleTask, (state, { target, toggle }) => {
-      const id = getRecordId(target);
-      const queued = { target, toggle, isSent: false };
-      return { ...state, [id]: [...(state[id] ?? []), queued] };
+  // Отметку пользователь уже видел в тексте, который правил, поэтому правка её включает.
+  const isReplacedBy = (operation: Pending, fields: object) =>
+    operation.kind === "toggle"
+      ? getField(operation.target) in fields
+      : Object.keys(getFields(operation.params)).every((key) => key in fields);
+
+  const $pending = createStore<Record<number, Pending[]>>({})
+    .on(toggleTask, (state, request) => {
+      const id = getRecordId(request.target);
+      const added: Pending = { kind: "toggle", isSent: false, ...request };
+      return { ...state, [id]: [...(state[id] ?? []), added] };
     })
-    .on(batchTaken, (state, { id, target }) => ({
+    .on(saveEdit, (state, params) => {
+      const id = getRecordId(params);
+      const fields = getFields(params);
+      const kept = (state[id] ?? []).filter(
+        (operation) => operation.isSent || !isReplacedBy(operation, fields)
+      );
+      return {
+        ...state,
+        [id]: [...kept, { kind: "edit", isSent: false, params }],
+      };
+    })
+    .on(batchTaken, (state, { id, batch }) => ({
       ...state,
-      [id]: (state[id] ?? []).map((item) =>
-        isSameText(item.target, target) ? { ...item, isSent: true } : item
+      [id]: (state[id] ?? []).map((operation) =>
+        batch.includes(operation) ? { ...operation, isSent: true } : operation
       ),
     }))
-    // Сохранилось — отметка уже в тексте записи, не сохранилось — это и есть откат.
+    // Сохранилось — изменение уже в тексте записи, не сохранилось — это и есть откат.
     .on(recordIdle, (state, id) => ({
       ...state,
-      [id]: (state[id] ?? []).filter((item) => !item.isSent),
+      [id]: (state[id] ?? []).filter(({ isSent }) => !isSent),
+    }))
+    .on(dropRecord, (state, id) => ({
+      ...state,
+      [id]: (state[id] ?? []).filter(({ isSent }) => isSent),
     }));
+
+  // При уходе со страницы запись пропадает из стора, а отметки ещё ждут отправки.
+  const $knownTexts = createStore<KnownTexts>({})
+    .on(saveFx.done, (state, { params }) => {
+      const id = getRecordId(params);
+      return { ...state, [id]: { ...state[id], ...getFields(params) } };
+    })
+    .on(queueDrained, (state, id) => ({ ...state, [id]: undefined }));
+
+  sample({
+    clock: toggleTask,
+    source: { known: $knownTexts, records: $records },
+    filter: ({ records }, { target }) =>
+      readText(records, target) !== undefined,
+    fn: ({ known, records }, { target }) => {
+      const id = getRecordId(target);
+      const text = readText(records, target);
+      return { ...known, [id]: { ...known[id], [getField(target)]: text } };
+    },
+    target: $knownTexts,
+  });
 
   // Асинхронная граница: к следующему шагу ответ уже разложен по сторам записей.
   const settleFx = createEffect(async (id: number) => id);
 
   sample({
-    clock: [toggleTask.map(({ target }) => getRecordId(target)), recordIdle],
+    clock: [
+      toggleTask.map(({ target }) => getRecordId(target)),
+      saveEdit.map((params) => getRecordId(params)),
+      recordIdle,
+    ],
     target: settleFx,
   });
 
-  const saveRequested = sample({
+  const recordReady = sample({
     clock: settleFx.doneData,
-    source: { toggles: $toggles, saves: $activeSaves, records: $records },
-    filter: ({ toggles, saves }, id) => !saves[id] && !!toggles[id]?.length,
-    fn: ({ toggles, records }, id) => {
-      const queue = toggles[id];
-      const { target } = queue[0];
-      const saved = readText(records, target) ?? "";
-      const text = applyTaskToggles(
-        saved,
-        queue
-          .filter((item) => isSameText(item.target, target))
-          .map((item) => item.toggle)
+    source: $activeSaves,
+    filter: (saves, id) => !saves[id],
+    fn: (_, id) => id,
+  });
+
+  sample({
+    clock: recordReady,
+    source: $pending,
+    filter: (pending, id) => !pending[id]?.length,
+    fn: (_, id) => id,
+    target: queueDrained,
+  });
+
+  const batchReady = sample({
+    clock: recordReady,
+    source: { pending: $pending, known: $knownTexts, records: $records },
+    filter: ({ pending }, id) => !!pending[id]?.length,
+    fn: ({ pending, known, records }, id) => {
+      const [head] = pending[id];
+      if (head.kind === "edit") {
+        return { id, batch: [head], params: head.params, isMissed: false };
+      }
+
+      const { target } = head;
+      const field = getField(target);
+      const batch = pending[id].filter(
+        (operation) =>
+          operation.kind === "toggle" && getField(operation.target) === field
       );
-      return { id, target, text, isChanged: text !== saved };
+      const stored = readText(records, target);
+      const saved = String(
+        (stored === undefined ? known[id]?.[field] : stored) ?? ""
+      );
+      const text = applyPending(saved, target, batch);
+      return {
+        id,
+        batch,
+        params: text === saved ? null : toSaveParams(target, text),
+        isMissed: batch.some(
+          (operation) =>
+            operation.kind === "toggle" && !hasTask(saved, operation.toggle)
+        ),
+      };
     },
   });
 
-  sample({ clock: saveRequested, target: batchTaken });
+  sample({ clock: batchReady, target: batchTaken });
 
-  // Сохранять нечего: пункт исчез или уже в нужном состоянии. Очередь идёт дальше.
+  const toggleMissed = sample({
+    clock: batchReady,
+    filter: ({ isMissed }) => isMissed,
+    fn: () => ({
+      title: "Не удалось сохранить отметку",
+      message: "Текст успели изменить. Проверьте пункт и попробуйте снова",
+      options: { dedupeKey: "report-task-toggle-missed" },
+    }),
+  });
+
+  // Сохранять нечего: пункта нет или уже в нужном состоянии. Очередь идёт дальше.
   sample({
-    clock: saveRequested,
-    filter: ({ isChanged }) => !isChanged,
+    clock: batchReady,
+    filter: ({ params }) => params === null,
     fn: ({ id }) => id,
     target: recordIdle,
   });
 
   sample({
-    clock: saveRequested,
-    filter: ({ isChanged }) => isChanged,
-    fn: ({ target, text }) => toSaveParams(target, text),
+    clock: batchReady,
+    filter: ({ params }) => params !== null,
+    fn: ({ params }) => params as Params,
     target: saveFx,
   });
 
-  return { toggleTask, $toggles, getRecordId, isSameText };
+  const applyPending = (text: string, target: Target, pending: Pending[]) => {
+    const field = getField(target);
+    return pending.reduce((current, operation) => {
+      if (operation.kind === "toggle") {
+        return getField(operation.target) === field
+          ? applyTaskToggles(current, [operation.toggle])
+          : current;
+      }
+      const edited = Object.entries(getFields(operation.params)).find(
+        ([key]) => key === field
+      )?.[1];
+      return typeof edited === "string" && !isDraftInEditor ? edited : current;
+    }, text);
+  };
+
+  return {
+    toggleTask,
+    saveEdit,
+    dropRecord,
+    toggleMissed,
+    $pending,
+    getRecordId,
+    applyPending,
+  };
 };

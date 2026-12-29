@@ -37,6 +37,9 @@ export const createTaskToggle = (
   return task && { offset, checked: !task.checked, line: task.line };
 };
 
+export const hasTask = (text: string, { offset, line }: TaskToggle): boolean =>
+  readTask(text, offset)?.line === line;
+
 /** Меняет по одному символу на пункт; пункт, которого на месте уже нет, пропускает. */
 export const applyTaskToggles = (
   text: string,

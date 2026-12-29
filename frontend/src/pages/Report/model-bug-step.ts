@@ -420,17 +420,6 @@ sample({
 });
 
 sample({
-  clock: patchBugStepEvent,
-  fn: ({ reportId, bugId, stepId, text }) => ({
-    reportId,
-    bugId,
-    stepId,
-    payload: { text },
-  }),
-  target: patchBugStepFx,
-});
-
-sample({
   clock: deleteBugStepEvent,
   target: deleteBugStepFx,
 });
@@ -450,7 +439,28 @@ export const stepTaskQueue = createTaskQueue({
   $records: $bugStepsStore,
   saveFx: patchBugStepFx,
   getRecordId: ({ stepId }: { stepId: number }) => stepId,
+  getField: () => "text",
+  getFields: ({ payload }) => payload,
   readText: (state, { bugId, stepId }: StepTaskTarget) =>
     state[bugId]?.find(({ id }) => id === stepId)?.text,
   toSaveParams: (target, text) => ({ ...target, payload: { text } }),
 });
+
+sample({
+  clock: patchBugStepEvent,
+  fn: ({ reportId, bugId, stepId, text }) => ({
+    reportId,
+    bugId,
+    stepId,
+    payload: { text },
+  }),
+  target: stepTaskQueue.saveEdit,
+});
+
+sample({
+  clock: deleteBugStepFx.doneData,
+  fn: ({ stepId }) => stepId,
+  target: stepTaskQueue.dropRecord,
+});
+
+sample({ clock: stepTaskQueue.toggleMissed, target: notifyErrorRequested });

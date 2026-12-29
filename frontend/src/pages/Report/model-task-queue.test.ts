@@ -2,10 +2,7 @@
 import { allSettled, fork, type Scope } from "effector";
 import { describe, expect, it, vi } from "vitest";
 import { $bugsStore, type BugStep, type Comment } from "@/entities/report";
-import {
-  applyTaskToggles,
-  createTaskToggle,
-} from "@/shared/lib/markdownEditing";
+import { createTaskToggle } from "@/shared/lib/markdownEditing";
 import { notifyErrorRequested } from "@/shared/model";
 import { resultTaskQueue, updateBugFx } from "./model-bug";
 import {
@@ -65,11 +62,10 @@ const setup = (text = source) => {
 
 const stored = (scope: Scope) => scope.getState($commentsByBugId)[1][0].text;
 const shown = (scope: Scope) =>
-  applyTaskToggles(
+  commentTaskQueue.applyPending(
     stored(scope),
-    (scope.getState(commentTaskQueue.$toggles)[5] ?? []).map(
-      ({ toggle }) => toggle
-    )
+    comment,
+    scope.getState(commentTaskQueue.$pending)[5] ?? []
   );
 
 describe("переключение задач", () => {
@@ -95,7 +91,7 @@ describe("переключение задач", () => {
     calls[1].reply();
     await flush();
     expect(stored(scope)).toBe("- [x] a\n- [x] b\n- [x] c");
-    expect(scope.getState(commentTaskQueue.$toggles)[5]).toEqual([]);
+    expect(scope.getState(commentTaskQueue.$pending)[5]).toEqual([]);
   });
 
   it("при ошибке откатывает отметку, а следующую сохраняет", async () => {
@@ -137,7 +133,7 @@ describe("переключение задач", () => {
     await flush();
 
     expect(calls).toHaveLength(0);
-    expect(scope.getState(commentTaskQueue.$toggles)[5]).toEqual([]);
+    expect(scope.getState(commentTaskQueue.$pending)[5]).toEqual([]);
   });
 
   it("сохраняет оба результата бага по очереди, каждый своим полем", async () => {
@@ -202,7 +198,7 @@ describe("переключение задач", () => {
     expect(notified).toHaveBeenCalledWith(
       expect.objectContaining({ title: "Не удалось обновить шаг" })
     );
-    expect(scope.getState(stepTaskQueue.$toggles)[7]).toEqual([]);
+    expect(scope.getState(stepTaskQueue.$pending)[7]).toEqual([]);
     unwatch();
   });
 });

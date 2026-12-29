@@ -9,6 +9,7 @@ export {
   createTaskToggle,
   differOnlyInTasks,
   findTaskOffset,
+  hasTask,
   normalizeLineBreaks,
   toSourceOffset,
 } from "./tasks";

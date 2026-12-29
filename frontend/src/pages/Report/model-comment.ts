@@ -444,11 +444,6 @@ sample({
 });
 
 sample({
-  clock: updateCommentEvent,
-  target: updateCommentFx,
-});
-
-sample({
   clock: deleteCommentEvent,
   target: deleteCommentFx,
 });
@@ -463,7 +458,19 @@ export const commentTaskQueue = createTaskQueue({
   $records: $commentsByBugId,
   saveFx: updateCommentFx,
   getRecordId: ({ commentId }: { commentId: number }) => commentId,
+  getField: () => "text",
+  getFields: ({ text }) => ({ text }),
   readText: (state, { bugId, commentId }: CommentTaskTarget) =>
     state[bugId]?.find(({ id }) => id === commentId)?.text,
   toSaveParams: (target, text) => ({ ...target, text }),
 });
+
+sample({ clock: updateCommentEvent, target: commentTaskQueue.saveEdit });
+
+sample({
+  clock: deleteCommentFx.done,
+  fn: ({ params }) => params.commentId,
+  target: commentTaskQueue.dropRecord,
+});
+
+sample({ clock: commentTaskQueue.toggleMissed, target: notifyErrorRequested });

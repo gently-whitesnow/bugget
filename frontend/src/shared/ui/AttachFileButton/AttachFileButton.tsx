@@ -7,13 +7,14 @@ type Props = {
 
 const AttachFileButton = ({ disabled, onClick }: Props) => {
   return (
+    // Отрицательный отступ: область нажатия шире иконки, но ряд не раздвигает.
     <button
-      className="rounded-full transition-colors duration-200 cursor-pointer"
+      className="icon-action -m-1.5 self-center"
       disabled={disabled}
       onClick={onClick}
       title="Прикрепить файл"
     >
-      <Paperclip className="w-4 h-4 text-base-content/60 hover:text-base-content transition-colors duration-200" />
+      <Paperclip className="w-4 h-4" />
     </button>
   );
 };

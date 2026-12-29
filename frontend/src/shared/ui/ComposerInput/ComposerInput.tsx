@@ -197,14 +197,14 @@ const ComposerInput = ({
             <>
               <button
                 type="button"
-                className="btn btn-ghost p-2 btn-circle text-base-content/70 hover:text-base-content"
+                className="icon-action"
                 onClick={handleFileSelect}
                 disabled={isDisabled}
                 title={`Прикрепить файл (${formatHotkey(appHotkeys.attachFile)})`}
                 aria-label="Прикрепить файл"
                 aria-keyshortcuts={ariaHotkey(appHotkeys.attachFile)}
               >
-                <Paperclip className="w-5 h-5" />
+                <Paperclip className="w-4 h-4" />
               </button>
               <input
                 ref={fileInputRef}

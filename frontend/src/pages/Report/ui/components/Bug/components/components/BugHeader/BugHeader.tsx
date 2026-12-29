@@ -94,7 +94,7 @@ const BugHeader = ({
   return (
     <div className="bug-card-actions mb-1">
       <div className="flex flex-wrap items-start gap-2">
-        <div className="flex min-w-0 flex-1 items-start gap-2">
+        <div className="flex min-w-0 flex-1 items-start">
           {/* Поле само по тексту не сужается: ширину задаёт невидимая копия названия,
               чтобы ссылка стояла сразу за ним. Запас справа — под каретку. */}
           <div className="grid min-w-0">
@@ -120,7 +120,7 @@ const BugHeader = ({
             <a
               href={getBugAnchorHref(bug.id)}
               onClick={handleCopyBugLink}
-              className="btn btn-ghost btn-sm btn-square text-base-content/70"
+              className="icon-action"
               title="Скопировать ссылку на баг"
               aria-label="Скопировать ссылку на баг"
             >

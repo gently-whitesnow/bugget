@@ -228,7 +228,7 @@ const BugStepItem = ({
           {isReorderable && (
             <button
               type="button"
-              className="btn btn-ghost btn-xs p-1 text-base-content/70 cursor-grab active:cursor-grabbing"
+              className="icon-action cursor-grab active:cursor-grabbing"
               draggable
               onDragStart={(event) => onDragStart(step.id, event)}
               onDragEnd={onDrop}

@@ -129,7 +129,7 @@ const Comment = memo((props: Props) => {
     });
   };
 
-  const handleCopyCommentLink = useCopyEntityAnchorLink({
+  const { copyLink: handleCopyCommentLink } = useCopyEntityAnchorLink({
     parentId: bugId,
     entityId: id,
     getAnchorHref: getCommentAnchorHref,

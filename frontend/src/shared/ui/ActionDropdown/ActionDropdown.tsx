@@ -36,7 +36,7 @@ const standartGap = 8;
 const ActionDropdown = ({
   items,
   triggerIcon,
-  triggerClassName = "btn btn-ghost btn-xs p-1 text-base-content/70 hover:text-base-content",
+  triggerClassName = "icon-action",
   menuPosition = "right",
   onOpenChange,
 }: Props) => {
@@ -175,6 +175,7 @@ const ActionDropdown = ({
         type="button"
         className={`${triggerClassName} list-none cursor-pointer`}
         onClick={toggleMenu}
+        aria-label="Действия"
         aria-haspopup="menu"
         aria-expanded={isOpen}
       >

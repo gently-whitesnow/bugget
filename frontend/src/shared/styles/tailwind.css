@@ -294,6 +294,69 @@
     --size: 2.625rem;
   }
 
+  /* Иконка-действие. Не вариант .btn: у него подложка под курсором и наружное
+     кольцо, а иконка стоит вплотную к тексту и файлам. */
+  .icon-action {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--radius-field);
+    color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+    transition: color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Без веса, чтобы ручка перетаскивания могла поставить cursor-grab. */
+  :where(.icon-action) {
+    cursor: pointer;
+  }
+
+  .icon-action:active,
+  .icon-action[aria-expanded="true"] {
+    color: var(--color-base-content);
+  }
+
+  @media (hover: hover) {
+    .icon-action:hover {
+      color: var(--color-base-content);
+    }
+  }
+
+  /* Кольцо без прозрачности: на 45%, как у .btn, контраст ниже 3:1. */
+  .icon-action:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+  }
+
+  .icon-action:disabled {
+    cursor: not-allowed;
+    color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+  }
+
+  /* Содержимое кнопки и галочка «скопировано» лежат друг на друге. Длительность
+     задаёт состояние, в которое слой переходит: приходит за 200ms, уходит за 100ms. */
+  .copied-swap {
+    display: grid;
+    place-items: center;
+  }
+
+  .copied-swap > * {
+    grid-area: 1 / 1;
+    transition:
+      opacity 0.2s cubic-bezier(0, 0, 0.2, 1),
+      scale 0.2s cubic-bezier(0, 0, 0.2, 1);
+  }
+
+  .copied-swap[data-copied="true"] > :first-child,
+  .copied-swap[data-copied="false"] > :last-child {
+    opacity: 0;
+    scale: 0.5;
+    transition-duration: 0.1s;
+    transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+
   /* Наведение и нажатие подмешивают base-content: в светлой теме он тёмный и
      кнопка темнеет, в тёмной светлый и кнопка светлеет. Новых цветов не
      появляется, а поведение перестаёт зависеть от темы. */

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { MouseEvent, useEffect, useRef, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { ru } from "date-fns/locale";
 import { Check, Trash2, Link as LinkIcon } from "lucide-react";
@@ -86,10 +86,21 @@ const BugHeader = ({
   const titleTextClassName = "col-start-1 row-start-1 text-lg font-bold";
   const inputClassName = `${titleTextClassName} w-0 min-w-full min-h-[28px] bg-transparent border-none outline-none focus:outline-none focus:ring-0`;
 
-  const { copyLink: handleCopyBugLink, isCopied } = useCopyAnchorLink({
+  const { copyLink, isCopied } = useCopyAnchorLink({
     anchorHref: getBugAnchorHref(bug.id),
     errorLogLabel: "Не удалось скопировать ссылку на баг",
   });
+
+  const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    // Клик с клавишей-модификатором оставляем браузеру: новая вкладка, окно.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+
+    // Без этого страница прыгает к началу карточки.
+    event.preventDefault();
+    void copyLink();
+  };
 
   const copyLinkLabel = isCopied
     ? "Ссылка скопирована"
@@ -123,7 +134,7 @@ const BugHeader = ({
           {!bug.isLocalOnly && (
             <a
               href={getBugAnchorHref(bug.id)}
-              onClick={handleCopyBugLink}
+              onClick={handleLinkClick}
               className="icon-action"
               title={copyLinkLabel}
               aria-label={copyLinkLabel}

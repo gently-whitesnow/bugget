@@ -45,13 +45,6 @@ const Content = ({
     $participantsUserIdsStore,
     fetchUsersFx.pending,
   ]);
-  // Участники известны раньше своих имён: держим их места, пока имена едут.
-  const pendingParticipantIds = isUsersPending
-    ? participantsUserIds.filter(
-        (id) => !participantsWithNames?.some((user) => user.id === id)
-      )
-    : [];
-
   return (
     <>
       <div className="flex flex-col gap-4">
@@ -95,18 +88,24 @@ const Content = ({
             <div className="flex flex-col gap-2">
               <div className="text-sm text-base-content/70">Участники</div>
               <div className="mt-3 flex gap-2">
-                {participantsWithNames?.map((participant) => (
-                  <ParticipantAvatar
-                    key={participant.id}
-                    id={participant.id}
-                    name={participant.name}
-                    imageUrl={participant.imageUrl}
-                    isResponsible={participant.id === responsibleUserId}
-                  />
-                ))}
-                {pendingParticipantIds.map((id) => (
-                  <RoundedSkeleton key={id} />
-                ))}
+                {participantsUserIds.map((id) => {
+                  const user = participantsWithNames?.find(
+                    (participant) => participant.id === id
+                  );
+                  // Участники известны раньше своих имён: держим их места.
+                  if (!user && isUsersPending)
+                    return <RoundedSkeleton key={id} />;
+
+                  return (
+                    <ParticipantAvatar
+                      key={id}
+                      id={id}
+                      name={user?.name ?? "Имя не загрузилось"}
+                      imageUrl={user?.imageUrl}
+                      isResponsible={id === responsibleUserId}
+                    />
+                  );
+                })}
                 {participantsUserIds.length === 0 && (
                   <span className="text-sm text-base-content/50">
                     Нет участников

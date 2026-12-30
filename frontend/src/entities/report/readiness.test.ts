@@ -4,20 +4,32 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const never = () => new Promise<never>(() => {});
 
 // Ожидание чанков проходит один раз за жизнь приложения: каждому тесту — свежая модель.
-const openApp = async () => {
+const openApp = async (loadMarkdown: () => Promise<unknown>) => {
   vi.resetModules();
-  const page = await import("./model");
-  const entity = await import("@/entities/report");
-  entity.getReportFx.use(async () => {
-    throw new Error("содержимое репорта тесту не нужно");
-  });
+  const report = await import("./index");
+  const { fetchBootstrapFx } = await import("@/shared/model");
+  const preload = vi.fn(loadMarkdown);
+  report.preloadMarkdownFx.use(preload);
+  fetchBootstrapFx.use(async () => ({ workspaces: [] }) as never);
+
+  let answer = () => {};
+  report.getReportFx.use(
+    () =>
+      new Promise((_, reject) => {
+        answer = () => reject(new Error("содержимое репорта тесту не нужно"));
+      })
+  );
 
   return {
-    ...page,
-    clearReport: entity.clearReport,
-    preload: () => void page.preloadMarkdownFx().catch(() => undefined),
-    answer: () => entity.getReportFx("1").catch(() => undefined),
-    isReady: () => page.$isReportReadyStore.getState(),
+    preload,
+    bootstrap: () => fetchBootstrapFx(),
+    close: report.clearReport,
+    open: () => report.updateReportPathIdEvent("1"),
+    answer: async () => {
+      answer();
+      await vi.advanceTimersByTimeAsync(0);
+    },
+    isReady: () => report.$isReportReadyStore.getState(),
   };
 };
 
@@ -31,9 +43,8 @@ afterEach(() => {
 
 describe("готовность репорта к показу", () => {
   it("зависший чанк разметки не держит репорт дольше полутора секунд", async () => {
-    const app = await openApp();
-    app.preloadMarkdownFx.use(never);
-    app.preload();
+    const app = await openApp(never);
+    app.open();
     // Отсчёт идёт от ответа репорта: долгая загрузка до него в ожидание не входит.
     await vi.advanceTimersByTimeAsync(10_000);
     await app.answer();
@@ -46,26 +57,26 @@ describe("готовность репорта к показу", () => {
   });
 
   it("после истёкшего ожидания следующий репорт открывается сразу", async () => {
-    const app = await openApp();
-    app.preloadMarkdownFx.use(never);
-    app.preload();
+    const app = await openApp(never);
+    app.open();
     await app.answer();
     await vi.advanceTimersByTimeAsync(2_000);
 
-    app.clearReport();
+    app.close();
+    app.open();
     expect(app.isReady()).toBe(false);
     await app.answer();
     expect(app.isReady()).toBe(true);
   });
 
   it("отсчёт закрытого репорта не действует на следующий", async () => {
-    const app = await openApp();
-    app.preloadMarkdownFx.use(never);
-    app.preload();
+    const app = await openApp(never);
+    app.open();
     await app.answer();
     await vi.advanceTimersByTimeAsync(1_000);
 
-    app.clearReport();
+    app.close();
+    app.open();
     await app.answer();
     await vi.advanceTimersByTimeAsync(1_000);
     expect(app.isReady()).toBe(false);
@@ -75,9 +86,9 @@ describe("готовность репорта к показу", () => {
   });
 
   it("чанки загрузились раньше ответа: репорт открывается без ожидания", async () => {
-    const app = await openApp();
-    app.preloadMarkdownFx.use(async () => undefined);
-    await app.preloadMarkdownFx();
+    const app = await openApp(async () => undefined);
+    app.open();
+    await vi.advanceTimersByTimeAsync(0);
     expect(app.isReady()).toBe(false);
 
     await app.answer();
@@ -85,15 +96,14 @@ describe("готовность репорта к показу", () => {
   });
 
   it("чанки загрузились во время ожидания: репорт открывается сразу", async () => {
-    const app = await openApp();
     let finish = () => {};
-    app.preloadMarkdownFx.use(
+    const app = await openApp(
       () =>
         new Promise<void>((resolve) => {
           finish = resolve;
         })
     );
-    app.preload();
+    app.open();
     await app.answer();
     await vi.advanceTimersByTimeAsync(300);
     expect(app.isReady()).toBe(false);
@@ -101,5 +111,24 @@ describe("готовность репорта к показу", () => {
     finish();
     await vi.advanceTimersByTimeAsync(0);
     expect(app.isReady()).toBe(true);
+  });
+});
+
+describe("предзагрузка разметки", () => {
+  it("начинается после bootstrap и не повторяется при открытии репорта", async () => {
+    const app = await openApp(async () => undefined);
+    await app.bootstrap();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(app.preload).toHaveBeenCalledTimes(1);
+
+    app.open();
+    expect(app.preload).toHaveBeenCalledTimes(1);
+  });
+
+  it("начинается с открытием репорта, если ещё не загружена", async () => {
+    const app = await openApp(never);
+    app.open();
+
+    expect(app.preload).toHaveBeenCalledTimes(1);
   });
 });

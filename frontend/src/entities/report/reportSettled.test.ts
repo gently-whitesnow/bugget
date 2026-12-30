@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { $isReportSettledStore, clearReport, getReportFx } from "./model";
+import {
+  $isReportSettledStore,
+  clearReport,
+  getReportFx,
+  updateReportPathIdEvent,
+} from "./model";
 
 afterEach(() => {
   clearReport();
@@ -16,7 +21,7 @@ describe("$isReportSettledStore", () => {
         })
     );
 
-    const request = getReportFx("1").catch(() => undefined);
+    updateReportPathIdEvent("1");
     expect($isReportSettledStore.getState()).toBe(false);
 
     // Ошибка тоже ответ: иначе страница осталась бы пустой.
@@ -24,7 +29,6 @@ describe("$isReportSettledStore", () => {
       fail();
       expect($isReportSettledStore.getState()).toBe(true);
     });
-    await request;
 
     clearReport();
     expect($isReportSettledStore.getState()).toBe(false);

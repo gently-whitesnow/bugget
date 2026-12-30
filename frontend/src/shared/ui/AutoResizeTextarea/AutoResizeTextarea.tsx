@@ -73,20 +73,26 @@ const AutoResizeTextarea = forwardRef<HTMLTextAreaElement, Props>(
       adjustHeight();
     }, [value, adjustHeight]);
 
-    // Текст переносится по-новому и без правки: сменилась ширина окна или соседей.
+    // От ширины поля зависит число строк, а с ним и высота.
     useEffect(() => {
       const el = textareaRef.current;
       if (!el || typeof ResizeObserver === "undefined") return;
 
       let width = el.clientWidth;
+      let frameId = 0;
       const observer = new ResizeObserver(() => {
-        // Высоту меняем мы сами: реагируем только на ширину, иначе зациклимся.
+        // Высоту меняет сам adjustHeight: реакция на неё зациклит пересчёт.
         if (el.clientWidth === width) return;
         width = el.clientWidth;
-        adjustHeight();
+        // Правка размера внутри колбэка даёт ошибку «ResizeObserver loop».
+        cancelAnimationFrame(frameId);
+        frameId = requestAnimationFrame(adjustHeight);
       });
       observer.observe(el);
-      return () => observer.disconnect();
+      return () => {
+        cancelAnimationFrame(frameId);
+        observer.disconnect();
+      };
     }, [adjustHeight]);
 
     useEffect(() => {

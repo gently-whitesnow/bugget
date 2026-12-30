@@ -35,7 +35,7 @@ const Comments = ({
       (state[id] || []).filter((c) => c.audience === CommentAudiences.INTERNAL),
   });
 
-  // Сразу раскрыт: раскрытие эффектом даёт кадр со свёрнутой секцией.
+  // Раскрываем здесь, а не эффектом: эффект даёт кадр со свёрнутой секцией.
   const [isExpanded, setIsExpanded] = useState(
     comments.length > 0 && !resolved
   );

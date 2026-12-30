@@ -9,7 +9,7 @@ import {
   $responsibleUserIdStore,
   $reportIdStore,
   $isExcludedFromAnalyticsStore,
-  $isReportSettledStore,
+  $isReportReadyStore,
   updateIsExcludedFromAnalyticsEvent,
 } from "@/entities/report";
 import { DelayedLoader, SidebarContainer } from "@/shared/ui";
@@ -28,18 +28,18 @@ const ReportSidebar = () => {
     participantsWithNames,
     reportId,
     isExcludedFromAnalytics,
-    isReportSettled,
+    isReportReady,
   ] = useUnit([
     $responsibleUserNameStore,
     $responsibleUserIdStore,
     $participantsWithNamesStore,
     $reportIdStore,
     $isExcludedFromAnalyticsStore,
-    $isReportSettledStore,
+    $isReportReadyStore,
   ]);
-  // У нового репорта загружать нечего, у существующего до ответа были бы заглушки.
+  // Новому репорту загружать нечего, существующий показываем вместе со страницей.
   const { reportId: reportIdFromPath } = useParams();
-  const isReady = !reportIdFromPath || isReportSettled;
+  const isReady = !reportIdFromPath || isReportReady;
   const changeResponsibleUser = useUnit(changeResponsibleUserIdEvent);
   const updateIsExcludedFromAnalytics = useUnit(
     updateIsExcludedFromAnalyticsEvent

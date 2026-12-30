@@ -19,7 +19,7 @@ export const lazyWithPreload = <P extends object>(load: Loader<P>) => {
   const Lazy = lazy(preload) as unknown as ComponentType<P>;
 
   const Preloadable = (props: P) => {
-    // Выбор фиксируется на монтировании: смена типа пересоздала бы поле с текстом.
+    // Выбор фиксируется на монтировании: смена типа пересоздаёт поле и теряет текст.
     const [Component] = useState<ComponentType<P>>(() => loaded ?? Lazy);
     return <Component {...props} />;
   };

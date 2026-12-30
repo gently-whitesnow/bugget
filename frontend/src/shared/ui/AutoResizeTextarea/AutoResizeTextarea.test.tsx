@@ -23,6 +23,10 @@ describe("AutoResizeTextarea", () => {
 
     it("пересчитывает высоту, когда меняется ширина поля", () => {
       let notify = () => {};
+      vi.stubGlobal("requestAnimationFrame", (callback: () => void) => {
+        callback();
+        return 1;
+      });
       vi.stubGlobal(
         "ResizeObserver",
         class {

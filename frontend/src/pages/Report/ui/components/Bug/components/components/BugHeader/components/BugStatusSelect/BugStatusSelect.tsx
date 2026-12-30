@@ -16,7 +16,7 @@ const BugStatusSelect = ({ status, onChange, className }: Props) => {
       options={bugStatusOptions}
       onChange={onChange}
       className={className}
-      menuClassName="w-max min-w-full @max-[54rem]/app-layout:left-auto @max-[54rem]/app-layout:right-0"
+      menuClassName="left-auto right-0 w-max min-w-full"
     />
   );
 };

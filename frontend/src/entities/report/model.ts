@@ -33,6 +33,11 @@ export const getReportFx = createEffect<string, ReportResponse>(async (id) => {
   return await fetchReport(id);
 });
 
+/** Участники созданного репорта: в ответе на создание их нет. */
+export const fetchParticipantsFx = createEffect<string, string[]>(
+  async (id) => (await fetchReport(id)).participantsUserIds
+);
+
 export const createReportFx = createEffect<string, CreateReportResponse>(
   async (title) => {
     try {
@@ -116,16 +121,37 @@ export const $reportPathStore = createStore<string | null>(null)
   .on(updateReportPathIdEvent, (_, reportPath) => reportPath)
   .reset(clearReport);
 
+// Ответы принимаем только по открытому адресу: репорт могли сменить, пока шёл запрос.
+export const reportLoadedEvent = sample({
+  clock: getReportFx.done,
+  source: $reportPathStore,
+  filter: (path, { params }) => params === path,
+  fn: (_, { result }) => result,
+});
+
+const reportFailedEvent = sample({
+  clock: getReportFx.fail,
+  source: $reportPathStore,
+  filter: (path, { params }) => params === path,
+});
+
+const participantsLoadedEvent = sample({
+  clock: fetchParticipantsFx.done,
+  source: $reportPathStore,
+  filter: (path, { params }) => params === path,
+  fn: (_, { result }) => result,
+});
+
 // источник данных для других сторов
 export const $initialReportStore = createStore<ReportResponse | null>(null)
-  .on(getReportFx.doneData, (_, report) => report)
+  .on(reportLoadedEvent, (_, report) => report)
   .on(createReportFx.doneData, (state, report) => ({
     ...state,
     id: report.id,
     title: report.title,
     status: report.status,
     responsibleUserId: report.responsibleUserId,
-    pastResponsibleUserId: report.responsibleUserId,
+    pastResponsibleUserId: report.pastResponsibleUserId,
     creatorUserId: report.creatorUserId,
     creatorType: report.creatorType,
     creatorTeamId: report.creatorTeamId,
@@ -141,24 +167,34 @@ export const $initialReportStore = createStore<ReportResponse | null>(null)
 
 // Ответ на загрузку репорта пришёл, пусть и ошибкой: до него показывать нечего.
 export const $isReportSettledStore = createStore<boolean>(false)
-  .on(getReportFx.finally, () => true)
+  .on([reportLoadedEvent, reportFailedEvent], () => true)
+  .reset(clearReport);
+
+// Репорт создан на этой странице: его содержимое уже на экране.
+export const $isReportCreatedHereStore = createStore<boolean>(false)
   .on(createReportFx.done, () => true)
   .reset(clearReport);
 
 export const $titleStore = createStore<string>("")
-  .on(getReportFx.doneData, (_, report) => report.title)
+  .on(reportLoadedEvent, (_, report) => report.title)
+  // Название могли поправить, пока репорт создавался.
+  .on(createReportFx.done, (state, { params, result }) =>
+    state.trim() === params ? result.title : state
+  )
   .on(patchReportSocketEvent, (state, report) => report.title ?? state)
   .on(changeTitleEvent, (_, title) => title)
   .reset(clearReport);
 
 export const $statusStore = createStore<ReportStatuses>(ReportStatuses.BACKLOG)
-  .on(getReportFx.doneData, (_, report) => report.status)
+  .on(reportLoadedEvent, (_, report) => report.status)
+  .on(createReportFx.doneData, (_, report) => report.status)
   .on(patchReportFx.doneData, (state, report) => report.status ?? state)
   .on(patchReportSocketEvent, (state, report) => report.status ?? state)
   .reset(clearReport);
 
 export const $responsibleUserIdStore = createStore<string>("")
-  .on(getReportFx.doneData, (_, report) => report.responsibleUserId)
+  .on(reportLoadedEvent, (_, report) => report.responsibleUserId)
+  .on(createReportFx.doneData, (_, report) => report.responsibleUserId)
   .on(
     patchReportSocketEvent,
     (state, report) => report.responsibleUserId ?? state
@@ -166,16 +202,18 @@ export const $responsibleUserIdStore = createStore<string>("")
   .reset(clearReport);
 
 export const $creatorUserIdStore = createStore<string>("")
-  .on(getReportFx.doneData, (_, report) => report.creatorUserId)
+  .on(reportLoadedEvent, (_, report) => report.creatorUserId)
+  .on(createReportFx.doneData, (_, report) => report.creatorUserId)
   .reset(clearReport);
 
 export const $creatorTypeStore = createStore<CreatorTypes>(CreatorTypes.USER)
-  .on(getReportFx.doneData, (_, report) => report.creatorType)
+  .on(reportLoadedEvent, (_, report) => report.creatorType)
   .on(createReportFx.doneData, (_, report) => report.creatorType)
   .reset(clearReport);
 
 export const $pastResponsibleUserIdStore = createStore<string>("")
-  .on(getReportFx.doneData, (_, report) => report.pastResponsibleUserId)
+  .on(reportLoadedEvent, (_, report) => report.pastResponsibleUserId)
+  .on(createReportFx.doneData, (_, report) => report.pastResponsibleUserId)
   .on(
     patchReportFx.doneData,
     (state, report) => report.pastResponsibleUserId ?? state
@@ -187,7 +225,7 @@ export const $pastResponsibleUserIdStore = createStore<string>("")
   .reset(clearReport);
 
 export const $updatedAtStore = createStore<string>(new Date().toISOString())
-  .on(getReportFx.doneData, (_, report) => report.updatedAt)
+  .on(reportLoadedEvent, (_, report) => report.updatedAt)
   .on(createReportFx.doneData, (_, report) => report.updatedAt)
   .on(patchReportFx.doneData, (_, report) => report.updatedAt)
   .on(patchReportSocketEvent, (_, report) => report.updatedAt)
@@ -198,15 +236,15 @@ export const $reportIdStore = createStore<string | null>(null)
   .reset(clearReport);
 
 export const $isExcludedFromAnalyticsStore = createStore<boolean>(false)
-  .on(
-    getReportFx.doneData,
-    (_, report) => report.isExcludedFromAnalytics ?? false
-  )
+  .on(reportLoadedEvent, (_, report) => report.isExcludedFromAnalytics ?? false)
   .on(updateIsExcludedFromAnalyticsEvent, (_, value) => value)
   .reset(clearReport);
 
 export const $participantsUserIdsStore = createStore<string[]>([])
-  .on(getReportFx.doneData, (_, report) => report.participantsUserIds)
+  .on(reportLoadedEvent, (_, report) => report.participantsUserIds)
+  .on(participantsLoadedEvent, (state, userIds) => [
+    ...new Set([...userIds, ...state]),
+  ])
   .on(addParticipantSocketEvent, (state, newParticipant) => {
     if (state.includes(newParticipant)) return state;
     return [...state, newParticipant];
@@ -412,13 +450,24 @@ export const $bugStatusFilterStore = createStore<BugStatuses | null>(null).on(
 // загрузка открытого репорта
 sample({
   clock: updateReportPathIdEvent,
-  filter: (pathId) => pathId !== null,
+  source: $reportIdStore,
+  filter: (loadedId, pathId) => pathId !== null && pathId !== loadedId,
+  fn: (_, pathId) => pathId as string,
   target: getReportFx,
+});
+
+// Созданный репорт уже в сторе и может меняться: ответ целиком затёр бы свежие правки.
+sample({
+  clock: updateReportPathIdEvent,
+  source: $reportIdStore,
+  filter: (loadedId, pathId) => pathId !== null && pathId === loadedId,
+  fn: (_, pathId) => pathId as string,
+  target: fetchParticipantsFx,
 });
 
 // загрузка пользователей после загрузки репорта
 sample({
-  clock: getReportFx.doneData,
+  clock: [reportLoadedEvent, createReportFx.doneData, participantsLoadedEvent],
   source: $allUserIdsStore,
   filter: (userIds) => userIds.length > 0,
   target: fetchUsersFx,

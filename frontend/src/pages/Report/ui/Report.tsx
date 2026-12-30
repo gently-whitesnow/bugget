@@ -11,6 +11,7 @@ import { bugHashPattern, useScrollToHash } from "../lib";
 import {
   $creatorUserNameStore,
   $initialReportStore,
+  $isReportReadyStore,
   $titleStore,
   $bugStatusFilterStore,
   changeTitleEvent,
@@ -22,7 +23,6 @@ import {
 import type { BugClientEntity } from "@/entities/report";
 import {
   $externalSearchResultsStore,
-  $isReportReadyStore,
   clearExternalSearchResultsEvent,
   searchExternalFx,
   selectExternalSearchItemEvent,
@@ -100,18 +100,15 @@ const ReportPage = () => {
     reportActions.clearExternalSearchResultsEvent();
   }, [reportActions]);
 
-  // состояние страницы: привязываем reportId к стору
+  // Порядок важен: очистка сбрасывает и адрес.
   useEffect(() => {
+    // Только что созданный репорт уже в сторе, очищать его нельзя.
+    const isCreatedHere =
+      reportId && $initialReportStore.getState()?.id === reportId;
+    if (!isCreatedHere) clearPage();
+
     reportActions.updateReportPathIdEvent(reportId ?? null);
-  }, [reportActions, reportId]);
-
-  // очищаем состояние при смене reportId / размонтировании
-  useEffect(() => {
-    // Только что созданный репорт уже в сторе: очистка мигнула бы пустой страницей.
-    if (reportId && $initialReportStore.getState()?.id === reportId) return;
-
-    clearPage();
-  }, [clearPage, reportId]);
+  }, [clearPage, reportActions, reportId]);
 
   useEffect(() => clearPage, [clearPage]);
 
@@ -157,7 +154,7 @@ const ReportPage = () => {
 
   // скролл к багу по хэшу в URL (например, #bug-9)
   const highlightedBugId = useScrollToHash({
-    // Пока карточек нет в DOM, скроллить не к чему: попытка пропала бы.
+    // Попытка скролла одна: даём её, только когда карточки уже в DOM.
     items: isReady ? allBugs : noBugs,
     getId: (bug) => bug.id,
     hashPattern: bugHashPattern,

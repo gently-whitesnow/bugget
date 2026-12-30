@@ -68,7 +68,7 @@ const BugSteps = ({
 
   const [orderedSteps, setOrderedSteps] = useState<BugStep[]>(steps);
   const [draggedId, setDraggedId] = useState<number | null>(null);
-  // Сразу раскрыт: раскрытие эффектом даёт кадр со свёрнутой секцией.
+  // Раскрываем здесь, а не эффектом: эффект даёт кадр со свёрнутой секцией.
   const [isExpanded, setIsExpanded] = useState(steps.length > 0 && !resolved);
   const [highlightedStepId, setHighlightedStepId] = useState<number | null>(
     null

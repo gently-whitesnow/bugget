@@ -340,7 +340,14 @@ $bugStepsStore
     return {
       ...state,
       [bugId]: existingSteps.map((item) =>
-        item.id === mappedStep.id ? { ...item, ...mappedStep } : item
+        item.id === mappedStep.id
+          ? {
+              ...item,
+              ...mappedStep,
+              // Событие приходит без вложений: уже загруженные сохраняем.
+              attachments: mappedStep.attachments || item.attachments,
+            }
+          : item
       ),
     };
   })

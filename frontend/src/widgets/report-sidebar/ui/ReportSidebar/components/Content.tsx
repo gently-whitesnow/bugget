@@ -1,6 +1,8 @@
 import { autocompleteUsersForAutosuggest } from "@/entities/user";
 import AnalyticsMenu from "./AnalyticsMenu";
-import { Autosuggest } from "@/shared/ui";
+import { useUnit } from "effector-react";
+import { $participantsUserIdsStore, fetchUsersFx } from "@/entities/report";
+import { Autosuggest, RoundedSkeleton } from "@/shared/ui";
 import ParticipantAvatar from "./ParticipantAvatar";
 import ReportStatusSelect from "./ReportStatusSelect";
 import ReturnReportButton from "./ReturnReportButton";
@@ -39,6 +41,10 @@ const Content = ({
   isExcludedFromAnalytics,
   onIsExcludedChange,
 }: Props) => {
+  const [participantsUserIds, isUsersPending] = useUnit([
+    $participantsUserIdsStore,
+    fetchUsersFx.pending,
+  ]);
   return (
     <>
       <div className="flex flex-col gap-4">
@@ -82,17 +88,25 @@ const Content = ({
             <div className="flex flex-col gap-2">
               <div className="text-sm text-base-content/70">Участники</div>
               <div className="mt-3 flex gap-2">
-                {participantsWithNames?.map((participant) => (
-                  <ParticipantAvatar
-                    key={participant.id}
-                    id={participant.id}
-                    name={participant.name}
-                    imageUrl={participant.imageUrl}
-                    isResponsible={participant.id === responsibleUserId}
-                  />
-                ))}
-                {(!participantsWithNames ||
-                  participantsWithNames.length === 0) && (
+                {participantsUserIds.map((id) => {
+                  const user = participantsWithNames?.find(
+                    (participant) => participant.id === id
+                  );
+                  // Участники известны раньше своих имён: держим их места.
+                  if (!user && isUsersPending)
+                    return <RoundedSkeleton key={id} />;
+
+                  return (
+                    <ParticipantAvatar
+                      key={id}
+                      id={id}
+                      name={user?.name ?? "Имя не загрузилось"}
+                      imageUrl={user?.imageUrl}
+                      isResponsible={id === responsibleUserId}
+                    />
+                  );
+                })}
+                {participantsUserIds.length === 0 && (
                   <span className="text-sm text-base-content/50">
                     Нет участников
                   </span>

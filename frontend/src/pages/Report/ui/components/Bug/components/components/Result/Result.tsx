@@ -107,13 +107,6 @@ const Result = ({
     [uploadPendingAttachments]
   );
 
-  const handleAttachmentUpload = useCallback(
-    (file: File) => {
-      onAttachmentUpload(file);
-    },
-    [onAttachmentUpload]
-  );
-
   const openFilePicker = useFilePicker(onAttachmentUpload);
   const [isEditing, setIsEditing] = useState(false);
 
@@ -172,7 +165,9 @@ const Result = ({
         onPaste={handlePaste}
         onAttachFile={disabled ? undefined : openFilePicker}
       />
-      <div className="flex flex-col gap-2">
+      {/* min-h-6 — высота ряда со скрепкой: она появляется после сохранения бага, а карточка
+          при этом не должна расти. */}
+      <div className="flex min-h-6 flex-col gap-2">
         {pendingAttachments.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {pendingAttachments.map((attachment, index) => (
@@ -195,7 +190,7 @@ const Result = ({
             reportId={reportId}
             bugId={bugId}
             attachType={attachType}
-            onAttachmentUpload={handleAttachmentUpload}
+            onAttachmentUpload={onAttachmentUpload}
             onAttachmentDelete={onAttachmentDelete}
             onAttachmentRename={onAttachmentRename}
             disabled={disabled}

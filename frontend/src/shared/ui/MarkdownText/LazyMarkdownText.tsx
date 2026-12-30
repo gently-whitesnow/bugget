@@ -1,7 +1,5 @@
-import { lazy, memo, Suspense, type ComponentProps } from "react";
-
-// react-markdown с плагинами — около 37 KB gzip: грузим, только когда текст показывают.
-const MarkdownText = lazy(() => import("./MarkdownText"));
+import { memo, Suspense, type ComponentProps } from "react";
+import { MarkdownText } from "./chunk";
 
 type Props = ComponentProps<typeof MarkdownText>;
 

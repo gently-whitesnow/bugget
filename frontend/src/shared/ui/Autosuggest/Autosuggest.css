@@ -1,3 +1,9 @@
+/* Высота одна и та же с аватаром, без него и с полем поиска. */
+.autosuggest-trigger,
+.autosuggest-input {
+  min-height: 2.25rem;
+}
+
 .autosuggest-trigger {
   display: flex;
   align-items: center;

@@ -1,4 +1,5 @@
 import { useUnit } from "effector-react";
+import { useParams } from "react-router";
 import { X } from "lucide-react";
 
 import {
@@ -8,9 +9,10 @@ import {
   $responsibleUserIdStore,
   $reportIdStore,
   $isExcludedFromAnalyticsStore,
+  $isReportReadyStore,
   updateIsExcludedFromAnalyticsEvent,
 } from "@/entities/report";
-import { SidebarContainer } from "@/shared/ui";
+import { DelayedLoader, SidebarContainer } from "@/shared/ui";
 import { useResponsibleInvite } from "./hooks/useResponsibleInvite";
 import { useReportSidebar } from "./context/useReportSidebar";
 import Content from "./components/Content";
@@ -26,13 +28,18 @@ const ReportSidebar = () => {
     participantsWithNames,
     reportId,
     isExcludedFromAnalytics,
+    isReportReady,
   ] = useUnit([
     $responsibleUserNameStore,
     $responsibleUserIdStore,
     $participantsWithNamesStore,
     $reportIdStore,
     $isExcludedFromAnalyticsStore,
+    $isReportReadyStore,
   ]);
+  // Новому репорту загружать нечего, существующий показываем вместе со страницей.
+  const { reportId: reportIdFromPath } = useParams();
+  const isReady = !reportIdFromPath || isReportReady;
   const changeResponsibleUser = useUnit(changeResponsibleUserIdEvent);
   const updateIsExcludedFromAnalytics = useUnit(
     updateIsExcludedFromAnalyticsEvent
@@ -71,7 +78,7 @@ const ReportSidebar = () => {
     <>
       <div className="report-sidebar-desktop">
         <SidebarContainer>
-          <Content {...contentProps} />
+          {isReady && <Content {...contentProps} />}
         </SidebarContainer>
       </div>
 
@@ -113,7 +120,11 @@ const ReportSidebar = () => {
                 </div>
 
                 <div className="flex min-h-0 flex-1 flex-col justify-between gap-4">
-                  <Content {...contentProps} />
+                  {isReady ? (
+                    <Content {...contentProps} />
+                  ) : (
+                    <DelayedLoader label="Загрузка параметров репорта" />
+                  )}
                 </div>
               </div>
             </aside>

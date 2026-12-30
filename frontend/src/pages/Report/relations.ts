@@ -2,19 +2,16 @@ import { sample } from "effector";
 
 import {
   createReportFx,
-  $creatorUserIdStore,
-  $pastResponsibleUserIdStore,
   $reportIdStore,
-  $responsibleUserIdStore,
+  $reportPathStore,
   $usersStore,
   fetchUsersFx,
   clearReport,
   getReportFx,
-  updateReportPathIdEvent,
+  reportLoadedEvent,
 } from "@/entities/report";
 import type { ExternalSearchItem } from "./api/contracts";
 import type { ReportResponse } from "@/entities/report";
-import { $authUserStore } from "@/entities/user";
 import {
   initSocketFx,
   connectionRestored,
@@ -55,18 +52,6 @@ sample({
 });
 
 sample({
-  clock: updateReportPathIdEvent,
-  source: $authUserStore,
-  filter: (user, reportPath) => reportPath === null && user.id !== undefined,
-  fn: (user) => user.id,
-  target: [
-    $creatorUserIdStore,
-    $responsibleUserIdStore,
-    $pastResponsibleUserIdStore,
-  ],
-});
-
-sample({
   clock: $reportIdStore,
   filter: (id) => id !== null,
   target: initSocketFx,
@@ -78,13 +63,13 @@ sample({
  */
 sample({
   clock: [connectionRestored, connectionReconnected],
-  source: $reportIdStore,
+  source: $reportPathStore,
   filter: (id): id is string => id !== null,
   target: getReportFx,
 });
 
 sample({
-  clock: getReportFx.doneData,
+  clock: reportLoadedEvent,
   fn: (report: ReportResponse) => {
     if (!report.bugs) return [];
 
@@ -97,7 +82,7 @@ sample({
 });
 
 sample({
-  clock: getReportFx.doneData,
+  clock: reportLoadedEvent,
   // `steps` в сторе багов не хранятся (у шагов свой стор), а `reportId` в сторе —
   // alias репорта, по которому баги группируются, а не числовой `bug.reportId`
   // с провода. Поэтому баг раскладывается по полям, а не копируется целиком.
@@ -124,7 +109,7 @@ sample({
 });
 
 sample({
-  clock: getReportFx.doneData,
+  clock: reportLoadedEvent,
   fn: (report: ReportResponse) => {
     if (!report.bugs) return [];
 
@@ -154,7 +139,7 @@ sample({
 
 // Fetch comment creator users after report is loaded
 sample({
-  clock: getReportFx.doneData,
+  clock: reportLoadedEvent,
   fn: (report: ReportResponse) => {
     const ids = new Set<string>();
     report.bugs?.forEach((bug) => {
@@ -180,7 +165,7 @@ sample({
 });
 
 sample({
-  clock: getReportFx.doneData,
+  clock: reportLoadedEvent,
   fn: (report: ReportResponse) => report.links || [],
   target: setReportLinksEvent,
 });

@@ -16,6 +16,43 @@ describe("AutoResizeTextarea", () => {
     cleanup();
   });
 
+  describe("ширина", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("пересчитывает высоту, когда меняется ширина поля", () => {
+      let notify = () => {};
+      vi.stubGlobal("requestAnimationFrame", (callback: () => void) => {
+        callback();
+        return 1;
+      });
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(callback: () => void) {
+            notify = callback;
+          }
+          observe() {}
+          disconnect() {}
+        }
+      );
+      render(<AutoResizeTextarea value="длинный текст" onChange={onChange} />);
+      const textarea = getTextarea();
+      const size = { clientWidth: 0, scrollHeight: 56 };
+      for (const key of ["clientWidth", "scrollHeight"] as const) {
+        Object.defineProperty(textarea, key, { get: () => size[key] });
+      }
+
+      notify();
+      expect(textarea.style.height).toBe("0px");
+
+      size.clientWidth = 200;
+      notify();
+      expect(textarea.style.height).toBe("56px");
+    });
+  });
+
   describe("rendering", () => {
     it("renders with initial value", () => {
       render(<AutoResizeTextarea value="hello" onChange={onChange} />);

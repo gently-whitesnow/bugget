@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { ru } from "date-fns/locale";
 import { useUnit } from "effector-react";
 import { useParams, useNavigate, useLocation } from "react-router";
 import { debounce } from "throttle-debounce";
-import { AutoResizeTextarea } from "@/shared/ui";
+import { AutoResizeTextarea, DelayedLoader } from "@/shared/ui";
 
 import { useReportPageSocket, useReportSocketEvents } from "../lib";
 import { bugHashPattern, useScrollToHash } from "../lib";
 import {
   $creatorUserNameStore,
   $initialReportStore,
+  $isReportReadyStore,
   $titleStore,
   $bugStatusFilterStore,
   changeTitleEvent,
@@ -19,6 +20,7 @@ import {
   updateReportPathIdEvent,
   clearBugsEvent,
 } from "@/entities/report";
+import type { BugClientEntity } from "@/entities/report";
 import {
   $externalSearchResultsStore,
   clearExternalSearchResultsEvent,
@@ -36,6 +38,8 @@ import { Bug } from "./components/Bug";
 import ExternalSearchResults from "./components/ExternalSearchResults/ExternalSearchResults";
 import { ReportLinks } from "./components/ReportLinks";
 import { FloatingAddBugButton } from "./components/FloatingAddBugButton";
+
+const noBugs: BugClientEntity[] = [];
 
 const ReportPage = () => {
   const navigate = useNavigate();
@@ -65,6 +69,7 @@ const ReportPage = () => {
   useReportSocketEvents();
 
   const isNewReport = !reportId;
+  const isReady = useUnit($isReportReadyStore) || isNewReport;
 
   const [isExternalSearchOpen, setIsExternalSearchOpen] = useState(isNewReport);
   const [isAddBugButtonVisible, setIsAddBugButtonVisible] = useState(true);
@@ -89,23 +94,23 @@ const ReportPage = () => {
 
     reportActions.saveTitleEvent();
   };
-  // состояние страницы: привязываем reportId к стору
-  useEffect(() => {
-    reportActions.updateReportPathIdEvent(reportId ?? null);
-  }, [reportActions, reportId]);
-
-  // очищаем состояние при смене reportId / размонтировании
-  useEffect(() => {
+  const clearPage = useCallback(() => {
     reportActions.clearReport();
     reportActions.clearBugsEvent();
     reportActions.clearExternalSearchResultsEvent();
+  }, [reportActions]);
 
-    return () => {
-      reportActions.clearReport();
-      reportActions.clearBugsEvent();
-      reportActions.clearExternalSearchResultsEvent();
-    };
-  }, [reportActions, reportId]);
+  // Порядок важен: очистка сбрасывает и адрес.
+  useEffect(() => {
+    // Только что созданный репорт уже в сторе, очищать его нельзя.
+    const isCreatedHere =
+      reportId && $initialReportStore.getState()?.id === reportId;
+    if (!isCreatedHere) clearPage();
+
+    reportActions.updateReportPathIdEvent(reportId ?? null);
+  }, [clearPage, reportActions, reportId]);
+
+  useEffect(() => clearPage, [clearPage]);
 
   // редирект после создания репорта
   useEffect(() => {
@@ -149,7 +154,8 @@ const ReportPage = () => {
 
   // скролл к багу по хэшу в URL (например, #bug-9)
   const highlightedBugId = useScrollToHash({
-    items: allBugs,
+    // Попытка скролла одна: даём её, только когда карточки уже в DOM.
+    items: isReady ? allBugs : noBugs,
     getId: (bug) => bug.id,
     hashPattern: bugHashPattern,
     resetKey: reportId,
@@ -165,7 +171,7 @@ const ReportPage = () => {
     );
     observer.observe(button);
     return () => observer.disconnect();
-  }, [allBugs]);
+  }, [allBugs, isReady]);
 
   const handleAddBugClick = () => {
     if (!reportId) return;
@@ -197,6 +203,8 @@ const ReportPage = () => {
     reportActions.changeTitleEvent(item.text);
     SaveTitleHandler();
   };
+
+  if (!isReady) return <DelayedLoader label="Загрузка репорта" />;
 
   return (
     <>

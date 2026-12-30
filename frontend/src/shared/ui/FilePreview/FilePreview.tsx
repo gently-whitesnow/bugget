@@ -573,7 +573,7 @@ function FilePreview({
           return (
             <div
               key={attachment.id}
-              className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-btn border border-base-300 bg-base-200"
+              className="relative flex h-[calc(var(--size-field)*10)] w-[calc(var(--size-field)*10)] items-center justify-center overflow-hidden rounded-btn border border-base-300 bg-base-200"
               title={attachment.file.name}
             >
               {isImageFile && attachment.objectUrl ? (

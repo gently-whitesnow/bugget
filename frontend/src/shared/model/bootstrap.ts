@@ -1,4 +1,4 @@
-import { createEffect, sample, combine } from "effector";
+import { createEffect, createStore, sample, combine } from "effector";
 import { selfHostedApi } from "@/shared/api";
 import { BootstrapStatus } from "@/shared/config";
 import {
@@ -11,6 +11,12 @@ import {
 // Состояние пользователя для Self-hosted и SaaS режимов
 
 export const fetchBootstrapFx = fetchWorkspacesFx;
+
+// До первого запроса pending = false, но показывать ещё нечего.
+export const $isBootstrapLoading = createStore(true).on(
+  fetchBootstrapFx.pending,
+  (_, isPending) => isPending
+);
 
 export const joinWorkspaceFx = createEffect(
   async (workspaceId: string | number) => {

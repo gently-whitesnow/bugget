@@ -10,6 +10,7 @@ export { Avatar } from "./Avatar";
 export { CancelButton } from "./CancelButton";
 export { AttachmentChip, ComposerInput } from "./ComposerInput";
 export type { PendingAttachment } from "./ComposerInput";
+export { DelayedLoader } from "./DelayedLoader";
 export { EntityStatusSelect } from "./EntityStatusSelect";
 export type { StatusOption as EntityStatusOption } from "./EntityStatusSelect";
 export { FilePreview } from "./FilePreview";

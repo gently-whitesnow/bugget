@@ -1,0 +1,12 @@
+/* Быстрая загрузка укладывается в задержку, и индикатор не мигает. До её конца он скрыт
+   и от скринридера: visibility убирает его из дерева доступности. */
+.delayed-loader {
+  animation: delayed-loader-appear 200ms ease-out 300ms backwards;
+}
+
+@keyframes delayed-loader-appear {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

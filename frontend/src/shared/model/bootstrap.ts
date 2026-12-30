@@ -12,10 +12,10 @@ import {
 
 export const fetchBootstrapFx = fetchWorkspacesFx;
 
-// До первого ответа «нет workspace» значит лишь «ещё не знаем».
-export const $isBootstrapSettled = createStore(false).on(
-  fetchBootstrapFx.finally,
-  () => true
+// До первого запроса pending = false, но показывать ещё нечего.
+export const $isBootstrapLoading = createStore(true).on(
+  fetchBootstrapFx.pending,
+  (_, isPending) => isPending
 );
 
 export const joinWorkspaceFx = createEffect(

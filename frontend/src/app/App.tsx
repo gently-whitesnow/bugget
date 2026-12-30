@@ -40,7 +40,7 @@ import {
 import {
   fetchBootstrapFx,
   $bootstrapState,
-  $isBootstrapSettled,
+  $isBootstrapLoading,
   startSocketLifecycle,
 } from "@/shared/model";
 import { RequiredUserSettingsPage as RequiredUserSettings } from "@/pages/SelfHostedRequiredUserSettings";
@@ -68,23 +68,16 @@ const LayoutWithSidebarWrapper = () => (
 );
 
 const AppRoutesRenderer = () => {
-  const [
-    bootstrapState,
-    isBootstrapSettled,
-    bootstrapPending,
-    user,
-    userPending,
-  ] = useUnit([
+  const [bootstrapState, isBootstrapLoading, user, userPending] = useUnit([
     $bootstrapState,
-    $isBootstrapSettled,
-    fetchBootstrapFx.pending,
+    $isBootstrapLoading,
     $authUserStore,
     fetchCurrentUserFx.pending,
   ]);
 
   const requiresUserSettings = userNameRequired || mattermostUserIdRequired;
 
-  if (bootstrapPending || !isBootstrapSettled) {
+  if (isBootstrapLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="loading loading-spinner loading-lg"></div>

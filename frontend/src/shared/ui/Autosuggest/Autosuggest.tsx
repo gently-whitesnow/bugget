@@ -167,7 +167,7 @@ const Autosuggest = ({
               activeIndex >= 0 ? `${listId}-option-${activeIndex}` : undefined
             }
             aria-autocomplete="list"
-            className="w-full rounded-box border-none bg-transparent px-1.5 py-1.5 pr-8 text-sm text-base-content outline-none placeholder:text-base-content/50"
+            className="autosuggest-input block w-full rounded-box border-none bg-transparent px-1.5 py-1.5 pr-8 text-sm text-base-content outline-none placeholder:text-base-content/50"
             value={searchString}
             placeholder="Начните вводить..."
             onChange={handleChange}

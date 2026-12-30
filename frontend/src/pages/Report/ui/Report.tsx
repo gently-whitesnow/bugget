@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { ru } from "date-fns/locale";
 import { useUnit } from "effector-react";
 import { useParams, useNavigate, useLocation } from "react-router";
 import { debounce } from "throttle-debounce";
-import { AutoResizeTextarea } from "@/shared/ui";
+import { AutoResizeTextarea, DelayedLoader } from "@/shared/ui";
 
 import { useReportPageSocket, useReportSocketEvents } from "../lib";
 import { bugHashPattern, useScrollToHash } from "../lib";
@@ -19,8 +19,10 @@ import {
   updateReportPathIdEvent,
   clearBugsEvent,
 } from "@/entities/report";
+import type { BugClientEntity } from "@/entities/report";
 import {
   $externalSearchResultsStore,
+  $isReportReadyStore,
   clearExternalSearchResultsEvent,
   searchExternalFx,
   selectExternalSearchItemEvent,
@@ -36,6 +38,8 @@ import { Bug } from "./components/Bug";
 import ExternalSearchResults from "./components/ExternalSearchResults/ExternalSearchResults";
 import { ReportLinks } from "./components/ReportLinks";
 import { FloatingAddBugButton } from "./components/FloatingAddBugButton";
+
+const noBugs: BugClientEntity[] = [];
 
 const ReportPage = () => {
   const navigate = useNavigate();
@@ -65,6 +69,7 @@ const ReportPage = () => {
   useReportSocketEvents();
 
   const isNewReport = !reportId;
+  const isReady = useUnit($isReportReadyStore) || isNewReport;
 
   const [isExternalSearchOpen, setIsExternalSearchOpen] = useState(isNewReport);
   const [isAddBugButtonVisible, setIsAddBugButtonVisible] = useState(true);
@@ -89,6 +94,12 @@ const ReportPage = () => {
 
     reportActions.saveTitleEvent();
   };
+  const clearPage = useCallback(() => {
+    reportActions.clearReport();
+    reportActions.clearBugsEvent();
+    reportActions.clearExternalSearchResultsEvent();
+  }, [reportActions]);
+
   // состояние страницы: привязываем reportId к стору
   useEffect(() => {
     reportActions.updateReportPathIdEvent(reportId ?? null);
@@ -96,16 +107,13 @@ const ReportPage = () => {
 
   // очищаем состояние при смене reportId / размонтировании
   useEffect(() => {
-    reportActions.clearReport();
-    reportActions.clearBugsEvent();
-    reportActions.clearExternalSearchResultsEvent();
+    // Только что созданный репорт уже в сторе: очистка мигнула бы пустой страницей.
+    if (reportId && $initialReportStore.getState()?.id === reportId) return;
 
-    return () => {
-      reportActions.clearReport();
-      reportActions.clearBugsEvent();
-      reportActions.clearExternalSearchResultsEvent();
-    };
-  }, [reportActions, reportId]);
+    clearPage();
+  }, [clearPage, reportId]);
+
+  useEffect(() => clearPage, [clearPage]);
 
   // редирект после создания репорта
   useEffect(() => {
@@ -149,7 +157,8 @@ const ReportPage = () => {
 
   // скролл к багу по хэшу в URL (например, #bug-9)
   const highlightedBugId = useScrollToHash({
-    items: allBugs,
+    // Пока карточек нет в DOM, скроллить не к чему: попытка пропала бы.
+    items: isReady ? allBugs : noBugs,
     getId: (bug) => bug.id,
     hashPattern: bugHashPattern,
     resetKey: reportId,
@@ -165,7 +174,7 @@ const ReportPage = () => {
     );
     observer.observe(button);
     return () => observer.disconnect();
-  }, [allBugs]);
+  }, [allBugs, isReady]);
 
   const handleAddBugClick = () => {
     if (!reportId) return;
@@ -197,6 +206,8 @@ const ReportPage = () => {
     reportActions.changeTitleEvent(item.text);
     SaveTitleHandler();
   };
+
+  if (!isReady) return <DelayedLoader label="Загрузка репорта" />;
 
   return (
     <>

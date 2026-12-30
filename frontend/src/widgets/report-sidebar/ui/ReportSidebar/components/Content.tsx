@@ -1,6 +1,8 @@
 import { autocompleteUsersForAutosuggest } from "@/entities/user";
 import AnalyticsMenu from "./AnalyticsMenu";
-import { Autosuggest } from "@/shared/ui";
+import { useUnit } from "effector-react";
+import { $participantsUserIdsStore, fetchUsersFx } from "@/entities/report";
+import { Autosuggest, RoundedSkeleton } from "@/shared/ui";
 import ParticipantAvatar from "./ParticipantAvatar";
 import ReportStatusSelect from "./ReportStatusSelect";
 import ReturnReportButton from "./ReturnReportButton";
@@ -39,6 +41,17 @@ const Content = ({
   isExcludedFromAnalytics,
   onIsExcludedChange,
 }: Props) => {
+  const [participantsUserIds, isUsersPending] = useUnit([
+    $participantsUserIdsStore,
+    fetchUsersFx.pending,
+  ]);
+  // Участники известны раньше своих имён: держим их места, пока имена едут.
+  const pendingParticipantIds = isUsersPending
+    ? participantsUserIds.filter(
+        (id) => !participantsWithNames?.some((user) => user.id === id)
+      )
+    : [];
+
   return (
     <>
       <div className="flex flex-col gap-4">
@@ -91,8 +104,10 @@ const Content = ({
                     isResponsible={participant.id === responsibleUserId}
                   />
                 ))}
-                {(!participantsWithNames ||
-                  participantsWithNames.length === 0) && (
+                {pendingParticipantIds.map((id) => (
+                  <RoundedSkeleton key={id} />
+                ))}
+                {participantsUserIds.length === 0 && (
                   <span className="text-sm text-base-content/50">
                     Нет участников
                   </span>

@@ -1,4 +1,4 @@
-import { createEffect, sample, combine } from "effector";
+import { createEffect, createStore, sample, combine } from "effector";
 import { selfHostedApi } from "@/shared/api";
 import { BootstrapStatus } from "@/shared/config";
 import {
@@ -11,6 +11,12 @@ import {
 // Состояние пользователя для Self-hosted и SaaS режимов
 
 export const fetchBootstrapFx = fetchWorkspacesFx;
+
+// До первого ответа «нет workspace» значит лишь «ещё не знаем».
+export const $isBootstrapSettled = createStore(false).on(
+  fetchBootstrapFx.finally,
+  () => true
+);
 
 export const joinWorkspaceFx = createEffect(
   async (workspaceId: string | number) => {

@@ -108,9 +108,8 @@ const Result = ({
   );
 
   const handleAttachmentUpload = useCallback(
-    (file: File) => {
-      onAttachmentUpload(file);
-    },
+    // Промис нужен превью: плитка загрузки живёт, пока он не завершится.
+    (file: File) => onAttachmentUpload(file),
     [onAttachmentUpload]
   );
 
@@ -172,7 +171,9 @@ const Result = ({
         onPaste={handlePaste}
         onAttachFile={disabled ? undefined : openFilePicker}
       />
-      <div className="flex flex-col gap-2">
+      {/* min-h-6 — ряд вложений с одной скрепкой: у нового бага её ещё нет, и без запаса
+          карточка вырастала бы в момент сохранения. */}
+      <div className="flex min-h-6 flex-col gap-2">
         {pendingAttachments.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {pendingAttachments.map((attachment, index) => (

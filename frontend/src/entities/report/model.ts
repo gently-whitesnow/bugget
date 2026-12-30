@@ -139,6 +139,12 @@ export const $initialReportStore = createStore<ReportResponse | null>(null)
   }))
   .reset(clearReport);
 
+// Ответ на загрузку репорта пришёл, пусть и ошибкой: до него показывать нечего.
+export const $isReportSettledStore = createStore<boolean>(false)
+  .on(getReportFx.finally, () => true)
+  .on(createReportFx.done, () => true)
+  .reset(clearReport);
+
 export const $titleStore = createStore<string>("")
   .on(getReportFx.doneData, (_, report) => report.title)
   .on(patchReportSocketEvent, (state, report) => report.title ?? state)

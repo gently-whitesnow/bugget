@@ -158,7 +158,7 @@ const BugHeader = ({
             </div>
           )}
 
-        <div className="flex items-center gap-2">
+        <div className="flex min-h-8 items-center gap-2">
           {bug.isLocalOnly
             ? !isFirstBug && (
                 <button
@@ -177,6 +177,13 @@ const BugHeader = ({
               )}
         </div>
       </div>
+
+      {/* Держит место под строку «Создан…», чтобы карточка не росла при сохранении. */}
+      {bug.isLocalOnly && (
+        <div className="invisible mt-0.5 text-xs" aria-hidden="true">
+          Создан
+        </div>
+      )}
 
       {!bug.isLocalOnly && bug.createdAt && (
         <div className="mt-0.5 flex items-center gap-2">

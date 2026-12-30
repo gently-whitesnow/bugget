@@ -44,9 +44,9 @@ const ReportLinks = () => {
   const isEmpty = links.length === 0;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="relative flex flex-wrap items-center gap-2">
       {links.map((link) => (
-        <div key={link.id} className="relative">
+        <div key={link.id} className="@min-[54rem]/app-layout:relative">
           <LinkChip
             link={link}
             onEdit={() => handleEdit(link.id)}
@@ -62,7 +62,9 @@ const ReportLinks = () => {
         </div>
       ))}
 
-      <div className="relative">
+      {/* Пока сайдбар не встал в строку (54rem), форма открывается от края строки:
+          от кнопки она вылезала бы за экран и сдвигала страницу вбок. */}
+      <div className="@min-[54rem]/app-layout:relative">
         {isEmpty && !isAdding ? (
           <button
             className="flex items-center gap-1 text-base-content/70 hover:text-base-content cursor-pointer transition-colors hover:bg-base-200 rounded-lg p-2"

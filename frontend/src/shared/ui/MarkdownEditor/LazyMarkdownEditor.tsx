@@ -1,7 +1,5 @@
-import { lazy, Suspense, type ComponentProps } from "react";
-
-// CodeMirror — около 97 КБ gzip: грузим его только там, где правят текст.
-const MarkdownEditor = lazy(() => import("./MarkdownEditor"));
+import { Suspense, type ComponentProps } from "react";
+import { MarkdownEditor } from "./chunk";
 
 type Props = ComponentProps<typeof MarkdownEditor>;
 

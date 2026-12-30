@@ -73,6 +73,22 @@ const AutoResizeTextarea = forwardRef<HTMLTextAreaElement, Props>(
       adjustHeight();
     }, [value, adjustHeight]);
 
+    // Текст переносится по-новому и без правки: сменилась ширина окна или соседей.
+    useEffect(() => {
+      const el = textareaRef.current;
+      if (!el || typeof ResizeObserver === "undefined") return;
+
+      let width = el.clientWidth;
+      const observer = new ResizeObserver(() => {
+        // Высоту меняем мы сами: реагируем только на ширину, иначе зациклимся.
+        if (el.clientWidth === width) return;
+        width = el.clientWidth;
+        adjustHeight();
+      });
+      observer.observe(el);
+      return () => observer.disconnect();
+    }, [adjustHeight]);
+
     useEffect(() => {
       if (!autoFocus || !textareaRef.current) return;
 

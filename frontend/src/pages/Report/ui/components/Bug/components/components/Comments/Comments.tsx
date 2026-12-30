@@ -35,7 +35,10 @@ const Comments = ({
       (state[id] || []).filter((c) => c.audience === CommentAudiences.INTERNAL),
   });
 
-  const [isExpanded, setIsExpanded] = useState(false);
+  // Сразу раскрыт: раскрытие эффектом даёт кадр со свёрнутой секцией.
+  const [isExpanded, setIsExpanded] = useState(
+    comments.length > 0 && !resolved
+  );
   const [highlightedCommentId, setHighlightedCommentId] = useState<
     number | null
   >(null);

@@ -176,7 +176,7 @@ const ComposerInput = ({
           }}
           onPaste={handlePaste}
           placeholder={placeholder}
-          className="textarea textarea-bordered resize-none min-h-auto flex-1 focus:outline-none"
+          className="textarea textarea-bordered resize-none min-h-auto flex-1 placeholder:overflow-hidden placeholder:text-ellipsis placeholder:whitespace-nowrap placeholder-shown:text-ellipsis focus:outline-none"
           style={{ minHeight: "2.5rem" }}
           maxLength={maxLength}
           autoFocus={autoFocus}

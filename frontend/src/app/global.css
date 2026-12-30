@@ -10,6 +10,12 @@ body {
   background-color: var(--color-base-100);
 }
 
+/* daisyUI на время открытого диалога резервирует полосу прокрутки у корня, но у нас
+   прокручивается .app-layout-scroll: страница сужалась бы на ширину полосы. */
+:root:has(.modal[open], .modal-open) {
+  scrollbar-gutter: auto;
+}
+
 :root {
   --layout-content-max: 71.5rem;
   --layout-content-narrow-max: 50rem;
@@ -20,6 +26,9 @@ body {
 
 .app-layout-scroll {
   container: app-layout / inline-size;
+  /* Страница дорастает до прокрутки после загрузки данных: без места под полосу
+     вся раскладка сужалась бы на её ширину. */
+  scrollbar-gutter: stable;
 }
 
 .app-layout-grid {
